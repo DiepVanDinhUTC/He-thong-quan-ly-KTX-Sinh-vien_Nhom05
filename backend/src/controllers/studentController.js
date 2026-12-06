@@ -2,6 +2,7 @@ const syncStudentService = require('../services/syncStudentService');
 const prisma = require('../config/prisma');
 const { deriveStudentHousingStatus } = require('../services/studentHousingStatus');
 const { isPriorityStudent, sortByStudentPriority } = require('../services/studentPriority');
+const { TEMPORARY_RESIDENCE_STATUSES, temporaryResidenceTransitions } = require('../services/temporaryResidenceStatus');
 
 const editableFields = [
     'hoTen', 'ngaySinh', 'gioiTinh', 'lop', 'nienKhoa', 'khoa', 'cccd',
@@ -73,6 +74,134 @@ exports.getStudentById = async (req, res) => {
         return res.status(200).json({ success: true, data: presentStudent(student) });
     } catch (error) {
         return res.status(500).json({ success: false, message: 'Lỗi server', error: error.message });
+    }
+};
+
+const activeContractFilter = (buildingScope) => ({
+    trangThai: 'ACTIVE',
+    ...(buildingScope === null ? {} : { phong: { is: { maToaNha: { in: buildingScope || [] } } } })
+});
+
+const isFullyPaidContract = (contract) => (
+    contract.hoaDons.reduce((total, invoice) => total + Number(invoice.soTien || 0), 0) >= Number(contract.tongTien)
+);
+
+// A student enters the temporary-residence queue only after an active contract
+// has a full payment receipt. Contract status alone is not sufficient.
+exports.getTemporaryResidenceStudents = async (req, res) => {
+    const requestedStatus = req.query.status;
+    if (requestedStatus && !Object.values(TEMPORARY_RESIDENCE_STATUSES).includes(requestedStatus)) {
+        return res.status(400).json({ success: false, message: 'Trạng thái đăng ký tạm trú không hợp lệ.' });
+    }
+
+    try {
+        const students = await prisma.sinhVien.findMany({
+            where: {
+                hopDongs: { some: activeContractFilter(req.buildingScope) }
+            },
+            include: {
+                hopDongs: {
+                    where: activeContractFilter(req.buildingScope),
+                    include: {
+                        phong: { include: { toaNha: { select: { tenToaNha: true } } } },
+                        hoaDons: { select: { soTien: true, ngayThanhToan: true } },
+                        dangKyTamTru: true
+                    },
+                    orderBy: { ngayTao: 'desc' }
+                }
+            },
+            orderBy: { hoTen: 'asc' }
+        });
+
+        const data = students.flatMap((student) => {
+            const paidContract = student.hopDongs.find(isFullyPaidContract);
+            if (!paidContract) return [];
+            const status = paidContract.dangKyTamTru?.trangThai || TEMPORARY_RESIDENCE_STATUSES.NOT_REGISTERED;
+            if (requestedStatus && status !== requestedStatus) return [];
+            return [{
+                maSV: student.maSV,
+                hoTen: student.hoTen,
+                ngaySinh: student.ngaySinh,
+                gioiTinh: student.gioiTinh,
+                lop: student.lop,
+                khoa: student.khoa,
+                cccd: student.cccd,
+                phone: student.phone,
+                email: student.email,
+                trangThaiTamTru: status,
+                hopDong: {
+                    maHopDong: paidContract.maHopDong,
+                    ngayBatDau: paidContract.ngayBatDau,
+                    ngayKetThuc: paidContract.ngayKetThuc,
+                    tongTien: paidContract.tongTien,
+                    ngayThanhToan: paidContract.hoaDons[0]?.ngayThanhToan || null,
+                    phong: paidContract.phong
+                }
+            }];
+        });
+
+        return res.status(200).json({ success: true, data });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Không thể tải danh sách đăng ký tạm trú.', error: error.message });
+    }
+};
+
+exports.updateTemporaryResidenceStatus = async (req, res) => {
+    const { status } = req.body || {};
+    if (!Object.values(TEMPORARY_RESIDENCE_STATUSES).includes(status)) {
+        return res.status(400).json({ success: false, message: 'Trạng thái đăng ký tạm trú không hợp lệ.' });
+    }
+
+    try {
+        const student = await prisma.sinhVien.findUnique({
+            where: { maSV: req.params.id },
+            include: {
+                hopDongs: {
+                    where: activeContractFilter(req.buildingScope),
+                    include: { hoaDons: { select: { soTien: true } }, dangKyTamTru: true },
+                    orderBy: { ngayTao: 'desc' }
+                }
+            }
+        });
+        if (!student) return res.status(404).json({ success: false, message: 'Không tìm thấy sinh viên.' });
+
+        const paidContract = student.hopDongs.find(isFullyPaidContract);
+        if (!paidContract) return res.status(409).json({ success: false, message: 'Sinh viên chưa có hợp đồng nội trú đã thanh toán đầy đủ.' });
+
+        const registration = paidContract.dangKyTamTru;
+        const currentStatus = registration?.trangThai || TEMPORARY_RESIDENCE_STATUSES.NOT_REGISTERED;
+        const allowedStatuses = temporaryResidenceTransitions[currentStatus] || [];
+        if (!allowedStatuses.includes(status)) {
+            return res.status(409).json({ success: false, message: 'Không thể chuyển trạng thái tạm trú theo luồng xử lý hiện tại.' });
+        }
+
+        if (registration) {
+            const updated = await prisma.dangKyTamTru.updateMany({
+                where: { maDangKyTamTru: registration.maDangKyTamTru, trangThai: currentStatus },
+                data: { trangThai: status }
+            });
+            if (updated.count !== 1) {
+                return res.status(409).json({ success: false, message: 'Trạng thái vừa được cập nhật bởi nhân viên khác. Hãy tải lại danh sách.' });
+            }
+        } else {
+            try {
+                await prisma.dangKyTamTru.create({
+                    data: { maHopDong: paidContract.maHopDong, trangThai: status }
+                });
+            } catch (error) {
+                if (error.code === 'P2002') {
+                    return res.status(409).json({ success: false, message: 'Hồ sơ tạm trú vừa được tạo bởi nhân viên khác. Hãy tải lại danh sách.' });
+                }
+                throw error;
+            }
+        }
+        return res.status(200).json({
+            success: true,
+            message: `Đã cập nhật trạng thái tạm trú thành “${status}”.`,
+            data: { maSV: student.maSV, maHopDong: paidContract.maHopDong, trangThaiTamTru: status }
+        });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Không thể cập nhật trạng thái đăng ký tạm trú.', error: error.message });
     }
 };
 

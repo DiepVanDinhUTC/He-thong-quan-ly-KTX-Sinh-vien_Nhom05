@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import {
-  ArrowLeftRight, CheckCircle2, ClipboardCheck, DoorOpen, RefreshCw,
+  ArrowLeftRight, CheckCircle2, ClipboardCheck, DoorOpen, FileCheck2, RefreshCw,
   Shield, ShieldAlert, Users, XCircle
 } from 'lucide-react';
 import AdminLogoutButton from '../components/AdminLogoutButton';
@@ -11,12 +11,14 @@ import DashboardNavLink from '../components/DashboardNavLink';
 import StudentManagement from './StudentManagement';
 import ContractManagement from './ContractManagement';
 import SelfServiceManagement from './SelfServiceManagement';
+import TemporaryResidenceManagement from './TemporaryResidenceManagement';
 import { housingApi } from '../services/housingApi';
 import { securityMedicalApi } from '../services/securityMedicalApi';
 import { currentHousingDate, housingPeriodEnd, defaultHousingAmount } from '../utils/housingBilling';
 
 const tabs = [
   { id: 'students', label: 'Hồ sơ sinh viên', Icon: Users },
+  { id: 'temporary-residence', label: 'Đăng ký tạm trú', Icon: FileCheck2 },
   { id: 'applications', label: 'Xét duyệt lưu trú', Icon: ClipboardCheck },
   { id: 'rooms', label: 'Xếp / chuyển phòng', Icon: DoorOpen },
   { id: 'transfers', label: 'Duyệt chuyển phòng', Icon: ArrowLeftRight },
@@ -264,6 +266,7 @@ const ArchivistWorkspace = () => {
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4 shadow-sm sm:px-8"><div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">Cán bộ quản lý hồ sơ</p><h1 className="mt-1 text-xl font-bold text-slate-900">{active.label}</h1></div><button type="button" onClick={refreshPanel} className={secondaryButton}><RefreshCw className="h-4 w-4" />Tải lại mục này</button></header>
       <main className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
         {activeTab === 'students' && <StudentManagement key={panelKey} embedded />}
+        {activeTab === 'temporary-residence' && <TemporaryResidenceManagement key={panelKey} />}
         {activeTab === 'applications' && <ContractManagement key={panelKey} embedded />}
         {activeTab === 'rooms' && <RoomAssignments key={panelKey} />}
         {activeTab === 'transfers' && <SelfServiceManagement key={panelKey} embedded housingRequestType="TRANSFER" />}

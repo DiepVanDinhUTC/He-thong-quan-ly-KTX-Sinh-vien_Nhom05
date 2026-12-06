@@ -87,7 +87,6 @@ model SinhVien {
 
   trangThaiNoiTru String          @default("Chưa đăng ký") @db.VarChar(50)
   role            String          @default("STUDENT") @db.VarChar(20)
-  baoHongs        BaoHong[]
   hoSoSucKhoe     HoSoSucKhoe?
   lichSuKhams     LichSuKham[]
   phanPhongGDQPs  PhanPhongGDQP[]
@@ -178,8 +177,6 @@ model Phong {
   medicalIncidents        MedicalIncident[]
   utilityMeterReadings    UtilityMeterReading[]
   militaryRoomAssignments MilitaryRoomAssignment[]
-
-  legacyThietBis ThietBi[]
 
   @@index([maToaNha, tang])
 }
@@ -276,9 +273,23 @@ model HopDong {
   sinhVien             SinhVien                     @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
   phong                Phong                        @relation(fields: [maPhong], references: [maPhong], onDelete: NoAction, onUpdate: NoAction)
   hoaDons              HoaDon[]
+  dangKyTamTru          DangKyTamTru?
   monthlyInvoices      MonthlyInvoice[]
   housingRequests      StudentHousingRequest[]
   serviceRegistrations StudentServiceRegistration[]
+}
+
+model DangKyTamTru {
+  maDangKyTamTru String   @id @default(uuid()) @db.VarChar(36)
+  maHopDong      String   @unique
+  trangThai      String   @default("Chưa đăng ký") @db.VarChar(50)
+  ngayTao        DateTime @default(now())
+  ngayCapNhat    DateTime @updatedAt
+
+  hopDong HopDong @relation(fields: [maHopDong], references: [maHopDong], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([trangThai, ngayCapNhat])
+  @@map("DANG_KY_TAM_TRU")
 }
 
 model HoaDon {
