@@ -15,6 +15,8 @@ const { create: createRoles, update: updateRoles, delete: deleteRoles } = ROLES.
 
 router.get('/', requirePermission('students:read'), restrictStudentBuildingAccess, studentController.getAllStudents);
 router.post('/', restrictTo(...createRoles), studentController.createStudent);
+router.get('/temporary-residence', requirePermission('students:read'), restrictStudentBuildingAccess, studentController.getTemporaryResidenceStudents);
+router.patch('/:id/temporary-residence', requirePermission('students:update'), restrictStudentBuildingAccess, studentController.updateTemporaryResidenceStatus);
 router.get('/:id', requirePermission('students:read'), restrictStudentBuildingAccess, studentController.getStudentById);
 router.put('/:id', restrictTo(...updateRoles), restrictStudentBuildingAccess, studentController.updateStudent);
 router.delete('/:id', restrictTo(...deleteRoles), restrictStudentBuildingAccess, studentController.deleteStudent);

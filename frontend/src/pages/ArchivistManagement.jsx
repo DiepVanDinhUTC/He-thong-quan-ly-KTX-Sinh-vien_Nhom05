@@ -2,8 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeftRight, CheckCircle2, DoorOpen, RefreshCw,
-  Home, Shield, XCircle
+  ArrowLeftRight, CheckCircle2, ClipboardCheck, DoorOpen, FileCheck2, RefreshCw,
+  Shield, ShieldAlert, Users, XCircle
 } from 'lucide-react';
 import AdminUserProfile from '../components/AdminUserProfile';
 import DashboardNavLink from '../components/DashboardNavLink';
@@ -14,13 +14,18 @@ import StudentManagement from './StudentManagement';
 import ContractManagement from './ContractManagement';
 import ResidenceRegistrationManagement from './ResidenceRegistrationManagement';
 import SelfServiceManagement from './SelfServiceManagement';
+import TemporaryResidenceManagement from './TemporaryResidenceManagement';
 import { housingApi } from '../services/housingApi';
 import { securityMedicalApi } from '../services/securityMedicalApi';
 import { currentHousingDate, housingPeriodEnd, defaultHousingAmount } from '../utils/housingBilling';
 
 const tabs = [
-  { id: 'home', label: 'Trang chủ', Icon: Home },
-  ...archivistSections,
+  { id: 'students', label: 'Hồ sơ sinh viên', Icon: Users },
+  { id: 'temporary-residence', label: 'Đăng ký tạm trú', Icon: FileCheck2 },
+  { id: 'applications', label: 'Xét duyệt lưu trú', Icon: ClipboardCheck },
+  { id: 'rooms', label: 'Xếp / chuyển phòng', Icon: DoorOpen },
+  { id: 'transfers', label: 'Duyệt chuyển phòng', Icon: ArrowLeftRight },
+  { id: 'discipline', label: 'Thông tin & kỷ luật', Icon: ShieldAlert },
 ];
 
 const formatDate = (value) => value ? new Date(value).toLocaleDateString('vi-VN') : '—';
@@ -247,6 +252,7 @@ const ArchivistWorkspace = () => {
       <main ref={contentScrollRef} className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
         {activeTab === 'home' && <StaffHomeContent role="ARCHIVIST" />}
         {activeTab === 'students' && <StudentManagement key={panelKey} embedded />}
+        {activeTab === 'temporary-residence' && <TemporaryResidenceManagement key={panelKey} />}
         {activeTab === 'applications' && <ContractManagement key={panelKey} embedded />}
         {activeTab === 'residence-registration' && <ResidenceRegistrationManagement key={panelKey} />}
         {activeTab === 'rooms' && <div className="space-y-5"><div role="group" aria-label="Chọn chức năng quản lý phòng" className="grid gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:grid-cols-2"><button type="button" aria-pressed={roomView === 'assignments'} onClick={() => setRoomView('assignments')} className={`rounded-lg px-4 py-3 text-left text-sm font-semibold ${roomView === 'assignments' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Xếp và chuyển phòng</button><button type="button" aria-pressed={roomView === 'requests'} onClick={() => setRoomView('requests')} className={`rounded-lg px-4 py-3 text-left text-sm font-semibold ${roomView === 'requests' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Yêu cầu chuyển / trả phòng</button></div>{roomView === 'assignments' ? <RoomAssignments key={`${panelKey}-${roomKey}`} /> : <SelfServiceManagement key={panelKey} embedded housingOnly onHousingDecision={() => setRoomKey((key) => key + 1)} />}</div>}

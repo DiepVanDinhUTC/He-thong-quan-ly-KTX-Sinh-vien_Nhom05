@@ -76,7 +76,6 @@ const seedMilitaryDemoStudents = async () => {
     console.log(JSON.stringify({
         seededMilitaryStudents: students.length,
         usernames: students.map((student) => student.maSV),
-        sharedPassword: password,
         roomAssignment
     }, null, 2));
 };

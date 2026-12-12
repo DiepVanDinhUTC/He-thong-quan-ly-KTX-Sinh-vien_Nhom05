@@ -51,7 +51,7 @@ npm --prefix backend run db:generate
 
 Với database dành riêng cho dự án và chưa có bảng KTX, chạy `npm --prefix backend run db:push` để tạo cấu trúc từ schema. Kiểm tra các thay đổi Prisma đề xuất trước khi áp dụng lên database có dữ liệu.
 
-Với database KTX đang có dữ liệu, chạy `npm --prefix backend run db:repair` để bổ sung các cột `trangThaiNoiTru`, `role` còn thiếu và hai bảng y tế. Script `backend/prisma/sql/align-existing-database.sql` giữ các bảng và bản ghi hiện có; vai trò được lấy từ `USER_ACCOUNT` nếu có, trạng thái lưu trú dựa trên hợp đồng `ACTIVE`. Chạy lại script sẽ giữ nguyên các giá trị đã có. Các bảng y tế bật Row Level Security và được truy cập qua backend.
+Với database KTX đang có dữ liệu, chạy `npm --prefix backend run db:repair` để bổ sung các cột `trangThaiNoiTru`, `role` còn thiếu và các bảng tạm trú, y tế. Script `backend/prisma/sql/align-existing-database.sql` giữ các bảng và bản ghi hiện có; vai trò được lấy từ `USER_ACCOUNT` nếu có, trạng thái nội trú được backfill dựa trên hợp đồng `ACTIVE`. Các trạng thái tạm trú do phiên bản cũ lưu trong `SINH_VIEN` được chuyển sang `DANG_KY_TAM_TRU` khi tìm thấy hợp đồng đang hoạt động đã thanh toán đủ. Chạy lại script sẽ không ghi đè trạng thái tạm trú đã chuyển. Các bảng y tế bật Row Level Security và được truy cập qua backend.
 
 Đăng nhập bằng tài khoản database tra cứu `username` trong `USER_ACCOUNT`, chỉ chấp nhận tài khoản `isActive` và so khớp `password` đã băm bcrypt. Tài khoản có thể liên kết một-một tới sinh viên hoặc nhân viên qua `userId`; quyền truy cập lấy từ `USER_ACCOUNT.role`.
 
