@@ -18,6 +18,11 @@ model User {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  gdqpPreviousRole   String?   @db.VarChar(20)
+  gdqpCourseCode     String?   @db.VarChar(50)
+  gdqpBatchCode      String?   @db.VarChar(50)
+  gdqpRoleAssignedAt DateTime?
+  gdqpRoleRestoredAt DateTime?
 
   sinhVien                    SinhVien?
   nhanVien                    NhanVien?
@@ -29,12 +34,14 @@ model User {
   medicalIncidents            MedicalIncident[]            @relation("MedicalIncidentRecorder")
   createdMeterReadings        UtilityMeterReading[]        @relation("UtilityMeterReadingCreator")
   updatedMeterReadings        UtilityMeterReading[]        @relation("UtilityMeterReadingUpdater")
+  militaryUtilityPeriods      MilitaryUtilityPeriod[]
   financeTransactionsCreated  FinancialTransaction[]        @relation("FinancialTransactionCreator")
   financeTransactionsReviewed FinancialTransaction[]        @relation("FinancialTransactionReviewer")
   updatedServiceRegistrations StudentServiceRegistration[] @relation("StudentServiceRegistrationUpdater")
   militaryRoomAssignments     MilitaryRoomAssignment[]     @relation("MilitaryRoomAssignmentAllocator")
   militaryEquipmentIssues     MilitaryEquipmentIssue[]     @relation("MilitaryEquipmentIssueIssuer")
   meetingRoomBookings         MeetingRoomBooking[]         @relation("MeetingRoomBookingCreator")
+  roomHousekeepingEvaluations RoomHousekeepingEvaluation[]  @relation("RoomHousekeepingEvaluationRecorder")
 
   @@map("USER_ACCOUNT")
 }
@@ -76,12 +83,14 @@ model SinhVien {
   monthlyInvoices         MonthlyInvoice[]
   financialTransactions   FinancialTransaction[]
   housingRequests         StudentHousingRequest[]
+  feedbacks               StudentFeedback[]
   serviceRegistrations    StudentServiceRegistration[]
   securityAccessLogs      SecurityAccessLog[]
   securityViolations      SecurityViolation[]
   medicalRecord           MedicalRecord?
   medicalIncidents        MedicalIncident[]
   billNotifications       StudentBillNotification[]
+  militaryNotifications    MilitaryNotification[]
   militaryRoomAssignments MilitaryRoomAssignment[]
   militaryEquipmentIssues MilitaryEquipmentIssue[]
 
@@ -138,6 +147,7 @@ model ToaNha {
   securityViolations SecurityViolation[]
   medicalIncidents   MedicalIncident[]
   financialTransactions FinancialTransaction[]
+  studentFeedbacks         StudentFeedback[]
 
   @@unique([maKhu, tenToaNha])
   @@index([maKhu])
@@ -176,6 +186,7 @@ model Phong {
   securityViolations      SecurityViolation[]
   medicalIncidents        MedicalIncident[]
   utilityMeterReadings    UtilityMeterReading[]
+  militaryUtilityPeriods  MilitaryUtilityPeriod[]
   militaryRoomAssignments MilitaryRoomAssignment[]
 
   @@index([maToaNha, tang])
@@ -268,6 +279,10 @@ model HopDong {
   tongTien    Float
   trangThai   String   @default("PENDING_PAYMENT")
   ngayTao     DateTime @default(now())
+  paymentDueAt DateTime?
+  paymentPolicy String? @db.VarChar(24)
+  checkedInAt DateTime?
+  checkedInById String?
 
   // Đã ngắt Cascade
   sinhVien             SinhVien                     @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
@@ -277,6 +292,8 @@ model HopDong {
   monthlyInvoices      MonthlyInvoice[]
   housingRequests      StudentHousingRequest[]
   serviceRegistrations StudentServiceRegistration[]
+
+  @@index([trangThai, paymentDueAt])
 }
 
 model DangKyTamTru {
@@ -329,7 +346,8 @@ model VnpayPayment {
 model MonthlyInvoice {
   id          String   @id @default(uuid()) @db.VarChar(36)
   maSinhVien  String   @db.VarChar(20)
-  maHopDong   String
+  maHopDong   String?
+  militaryUtilityPeriodId String? @db.VarChar(36)
   periodStart DateTime @db.Date
   status      String   @default("UNPAID") @db.VarChar(16)
   totalAmount Int      @default(0)
@@ -337,12 +355,34 @@ model MonthlyInvoice {
   updatedAt   DateTime @updatedAt
 
   sinhVien SinhVien             @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
-  hopDong  HopDong              @relation(fields: [maHopDong], references: [maHopDong], onDelete: NoAction, onUpdate: NoAction)
+  hopDong  HopDong?             @relation(fields: [maHopDong], references: [maHopDong], onDelete: NoAction, onUpdate: NoAction)
+  militaryUtilityPeriod MilitaryUtilityPeriod? @relation(fields: [militaryUtilityPeriodId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   items    MonthlyInvoiceItem[]
 
   @@unique([maHopDong, periodStart], map: "MONTHLY_INVOICE_contract_period_key")
+  @@unique([militaryUtilityPeriodId, maSinhVien], map: "MONTHLY_INVOICE_military_period_student_key")
   @@index([maSinhVien, periodStart])
   @@map("MONTHLY_INVOICE")
+}
+
+model MilitaryUtilityPeriod {
+  id                 String   @id @default(uuid()) @db.VarChar(36)
+  maPhong            String
+  startsAt           DateTime
+  endsAt             DateTime
+  electricityStart   Int
+  electricityEnd     Int
+  waterStart         Int
+  waterEnd           Int
+  recordedById       String
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  phong              Phong @relation(fields: [maPhong], references: [maPhong], onDelete: NoAction, onUpdate: NoAction)
+  recordedBy         User @relation(fields: [recordedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  invoices           MonthlyInvoice[]
+
+  @@unique([maPhong, startsAt, endsAt])
+  @@map("MILITARY_UTILITY_PERIOD")
 }
 
 model StudentBillNotification {
@@ -364,6 +404,21 @@ model StudentBillNotification {
   @@index([maSinhVien, resolvedAt, createdAt])
   @@index([invoiceType, invoiceId])
   @@map("STUDENT_BILL_NOTIFICATION")
+}
+
+model MilitaryNotification {
+  id         String    @id @default(uuid()) @db.VarChar(36)
+  maSinhVien String    @db.VarChar(20)
+  bookingId  String    @db.VarChar(36)
+  title      String    @db.VarChar(160)
+  message    String    @db.VarChar(500)
+  createdAt  DateTime  @default(now())
+  readAt     DateTime?
+  sinhVien   SinhVien  @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([maSinhVien, createdAt])
+  @@index([bookingId])
+  @@map("MILITARY_NOTIFICATION")
 }
 
 model FinancialTransaction {
@@ -498,6 +553,47 @@ model StudentHousingRequest {
   @@map("STUDENT_HOUSING_REQUEST")
 }
 
+model StudentFeedback {
+  id         String   @id @default(uuid()) @db.VarChar(36)
+  maSinhVien String   @db.VarChar(20)
+  maToaNha   String?  @db.VarChar(20)
+  title      String   @db.VarChar(160)
+  description String   @db.VarChar(2000)
+  createdAt  DateTime @default(now())
+
+  sinhVien SinhVien @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
+  toaNha   ToaNha?  @relation(fields: [maToaNha], references: [maToaNha], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([createdAt])
+  @@index([maSinhVien, createdAt])
+  @@index([maToaNha, createdAt])
+  @@map("STUDENT_FEEDBACK")
+}
+
+model RoomHousekeepingEvaluation {
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  maPhong         String
+  recordedById    String
+  generalScore    Int
+  livingScore     Int
+  securityScore   Int
+  propertyScore   Int
+  environmentScore Int
+  notes           String?  @db.VarChar(2000)
+  periodMonth     DateTime @db.Date
+  periodLockKey   String?  @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  phong      Phong @relation(fields: [maPhong], references: [maPhong], onDelete: NoAction, onUpdate: NoAction)
+  recordedBy User  @relation("RoomHousekeepingEvaluationRecorder", fields: [recordedById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([maPhong, createdAt])
+  @@index([maPhong, periodMonth])
+  @@index([recordedById, createdAt])
+  @@map("ROOM_HOUSEKEEPING_EVALUATION")
+}
+
 model StudentServiceRegistration {
   id          String    @id @default(uuid()) @db.VarChar(36)
   maSinhVien  String    @db.VarChar(20)
@@ -628,6 +724,9 @@ model MilitaryRoomAssignment {
   assignedById String
   status       String    @default("ACTIVE") @db.VarChar(16)
   assignedAt   DateTime  @default(now())
+  startsAt     DateTime  @default(now())
+  endsAt       DateTime  @default(dbgenerated("(CURRENT_TIMESTAMP + '10 days'::interval)"))
+  batchCode    String?   @db.VarChar(50)
   endedAt      DateTime?
 
   sinhVien   SinhVien @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
@@ -636,6 +735,7 @@ model MilitaryRoomAssignment {
 
   @@index([maSinhVien, status])
   @@index([maPhong, status])
+  @@index([status, endsAt])
   @@map("MILITARY_ROOM_ASSIGNMENT")
 }
 

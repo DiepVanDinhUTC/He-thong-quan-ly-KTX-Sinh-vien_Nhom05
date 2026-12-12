@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import ListPagination, { useListPagination } from '../components/ListPagination';
 import { useSelector } from 'react-redux';
 import {
   AlertTriangle, ArrowRightLeft, Bed, CheckCircle2, DoorOpen, Download,
@@ -21,6 +22,7 @@ const memberHousingStatusLabels = {
   CHUA_DANG_KY: 'Chưa đăng ký',
   DANG_O: 'Đang ở', 'Đang lưu trú': 'Đang ở', CHO_DUYET: 'Chờ duyệt', 'Chờ duyệt': 'Chờ duyệt',
   CHO_THANH_TOAN: 'Chờ thanh toán', 'Chờ thanh toán': 'Chờ thanh toán',
+  TAM_VANG_GDQP: 'Học GDQP · giữ chỗ gốc', CHO_GDQP: 'Giữ chỗ đợt GDQP',
   TAM_VANG: 'Tạm vắng', 'Tạm vắng': 'Tạm vắng', DA_ROI: 'Đã rời KTX', 'Đã rời KTX': 'Đã rời KTX',
   'Chưa đăng ký': 'Chưa đăng ký'
 };
@@ -100,6 +102,7 @@ const RoomManagement = () => {
     }
   }, [filteredRooms, selectedRoomId]);
 
+  const pagination = useListPagination(filteredRooms, JSON.stringify([searchQuery, typeFilter, statusFilter, khuFilter, buildingFilter, floorFilter]));
   const counts = useMemo(() => ({
     total: filteredRooms.length,
     occupied: filteredRooms.reduce((sum, room) => sum + room.soSinhVienHienTai, 0),
@@ -333,7 +336,7 @@ const RoomManagement = () => {
             {notice && <p role="status" className="mx-4 mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-700">{notice}</p>}
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
               {loading ? <p className="p-8 text-center text-sm text-gray-500">Đang tải sơ đồ phòng từ database...</p> : filteredRooms.length === 0 ? <p className="p-8 text-center text-sm text-gray-500">Không tìm thấy phòng phù hợp.</p> : <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                {filteredRooms.map((room) => {
+                {pagination.items.map((room) => {
                   const fullness = room.soSinhVienToiDa > 0 ? Math.min(100, (room.soSinhVienHienTai / room.soSinhVienToiDa) * 100) : 0;
                   const full = room.soSinhVienHienTai >= room.soSinhVienToiDa;
                   return <button key={room.maPhong} onClick={() => setSelectedRoomId(room.maPhong)} className={`rounded-xl border-2 p-4 text-left transition hover:shadow-md ${selectedRoomId === room.maPhong ? 'border-blue-600 bg-blue-50/60 ring-2 ring-blue-100' : 'border-gray-200 bg-white hover:border-blue-300'}`}>
@@ -344,6 +347,7 @@ const RoomManagement = () => {
                 })}
               </div>}
             </div>
+            {!loading && <ListPagination pagination={pagination} label="phòng" />}
           </section>
 
           <aside className="flex min-h-[280px] w-full shrink-0 flex-col overflow-visible rounded-xl border bg-white shadow-sm lg:min-h-0 lg:w-[390px] lg:overflow-hidden">
@@ -352,7 +356,7 @@ const RoomManagement = () => {
                 <div className="mt-4 rounded-xl border bg-white p-4"><div className="mb-2 flex items-center justify-between text-sm"><span className="flex items-center gap-2 text-gray-600"><Bed className="h-4 w-4" />Đã xếp / sức chứa</span><strong>{selectedRoom.soSinhVienHienTai} / {selectedRoom.soSinhVienToiDa} chỗ</strong></div><div className="h-2 overflow-hidden rounded-full bg-gray-100"><div className={`h-full ${selectedRoom.soSinhVienHienTai >= selectedRoom.soSinhVienToiDa ? 'bg-red-500' : 'bg-blue-600'}`} style={{ width: `${selectedRoom.soSinhVienToiDa > 0 ? Math.min(100, selectedRoom.soSinhVienHienTai / selectedRoom.soSinhVienToiDa * 100) : 0}%` }} /></div><p className="mt-2 text-xs text-gray-500">Còn {selectedRoom.choConTrong} chỗ</p>{selectedRoom.phiNoiTruThang != null && <p className="mt-2 border-t pt-2 text-sm font-semibold">Phí nội trú: {Number(selectedRoom.phiNoiTruThang).toLocaleString('vi-VN')} đ/người/tháng</p>}</div>
               </div>
               <div className="border-b p-4">
-                <div className="mb-3 flex items-center justify-between gap-2"><div><h4 className="flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-blue-700" />Thành viên trong phòng</h4><p className="text-xs text-gray-500">{selectedRoom.soSinhVienDangO} đang ở · {selectedRoom.soChoGiuCho} giữ chỗ chờ thanh toán</p>{selectedRoom.soHocVienQuanSu > 0 && <p className="mt-1 text-xs text-gray-500">Trong đó {selectedRoom.soHocVienQuanSu} học viên quân sự đang ở.</p>}</div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800">{selectedRoom.thanhVien.length}</span></div>
+                <div className="mb-3 flex items-center justify-between gap-2"><div><h4 className="flex items-center gap-2 font-semibold"><Users className="h-4 w-4 text-blue-700" />Thành viên trong phòng</h4><p className="text-xs text-gray-500">{selectedRoom.soSinhVienDangO} đang ở · {selectedRoom.soChoGiuCho} chỗ chờ nhận phòng</p>{selectedRoom.soChoBaoLuuGDQP > 0 && <p className="mt-1 text-xs font-medium text-amber-700">{selectedRoom.soChoBaoLuuGDQP} giường giữ cho sinh viên đang học GDQP.</p>}{selectedRoom.soHocVienQuanSu > 0 && <p className="mt-1 text-xs text-gray-500">{selectedRoom.soHocVienQuanSu} học viên có phân phòng quân sự.</p>}</div><span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-800">{selectedRoom.thanhVien.length}</span></div>
                 {selectedRoom.thanhVien.length === 0 ? <p className="rounded-lg bg-gray-50 p-3 text-sm text-gray-500">Chưa có thành viên được ghi nhận trong phòng.</p> : <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
                   {selectedRoom.thanhVien.map((member) => <div key={member.id || member.maHopDong || member.maSinhVien} className="rounded-lg border p-3">
                     <div className="flex items-start justify-between gap-2"><div className="flex min-w-0 items-start gap-2"><div className="min-w-0"><p className="truncate text-sm font-semibold">{member.hoTen || 'Chưa có họ tên'}</p><p className="mt-0.5 text-xs text-gray-500">{member.maSinhVien}{member.lop ? ` · ${member.lop}` : ''}</p></div>{canManageRooms && member.source !== 'MILITARY' && member.maHopDong && <button type="button" disabled={saving} onClick={() => setMemberMenuId((current) => current === member.maHopDong ? '' : member.maHopDong)} className="shrink-0 rounded-md p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-900 disabled:opacity-50" aria-label={`Thao tác với ${member.hoTen}`} aria-expanded={memberMenuId === member.maHopDong}><MoreVertical className="h-4 w-4" /></button>}</div><span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${['TAM_VANG', 'Tạm vắng', 'CHO_DUYET', 'CHO_THANH_TOAN'].includes(member.trangThaiNoiTru) ? 'bg-amber-100 text-amber-800' : member.trangThaiNoiTru === 'DA_ROI' || member.trangThaiNoiTru === 'Đã rời KTX' ? 'bg-gray-100 text-gray-700' : 'bg-green-100 text-green-800'}`}>{memberHousingStatusLabels[member.trangThaiNoiTru] || member.trangThaiNoiTru || 'Chưa cập nhật'}</span></div>

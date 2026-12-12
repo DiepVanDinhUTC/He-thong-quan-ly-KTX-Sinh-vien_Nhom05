@@ -16,8 +16,8 @@ const ROLES = Object.freeze({
 });
 
 const ROLE_LABELS = Object.freeze({
-    [ROLES.BOARD_CHAIR]: 'Trưởng ban',
-    [ROLES.BOARD_DEPUTY]: 'Phó trưởng ban',
+    [ROLES.BOARD_CHAIR]: 'Trưởng phòng',
+    [ROLES.BOARD_DEPUTY]: 'Phó phòng',
     [ROLES.ARCHIVIST]: 'Hồ sơ lưu trữ',
     [ROLES.ACCOUNTANT]: 'Kế toán',
     [ROLES.TREASURER]: 'Thủ quỹ',
@@ -69,7 +69,7 @@ const HOUSING_REQUEST_READ_ROLES = Object.freeze([
 ]);
 const HOUSING_REQUEST_DECISION_ROLES = Object.freeze({
     TRANSFER: Object.freeze([ROLES.ARCHIVIST, ROLES.ADMIN]),
-    RETURN: Object.freeze([ROLES.BUILDING_MANAGER, ROLES.ADMIN])
+    RETURN: Object.freeze([ROLES.ARCHIVIST, ROLES.BUILDING_MANAGER, ROLES.ADMIN])
 });
 
 // Named permissions checked by JWT-authenticated API middleware.
@@ -81,11 +81,11 @@ const ROLE_PERMISSIONS = Object.freeze({
         'students:read', 'students:create', 'students:update', 'students:delete', 'students:sync',
         'contracts:read', 'contracts:update', 'applications:decide',
         'archive-rooms:read', 'archive-rooms:assign', 'archive-rooms:move',
-        'residents:read', 'security:violation:read', 'security:violation:create'
+        'residents:read', 'security:violation:read'
     ]),
     [ROLES.ACCOUNTANT]: Object.freeze(['dashboard:read', 'billing:read', 'billing:manage']),
     [ROLES.TREASURER]: Object.freeze(['dashboard:read', 'billing:read', 'billing:manage']),
-    [ROLES.FACILITIES_MANAGER]: Object.freeze(['dashboard:read', 'rooms:read', 'rooms:write', 'utilities:read', 'utilities:write', 'tickets:read', 'tickets:approve', 'tickets:schedule', 'tickets:assign', 'tickets:update', 'tickets:complete', 'tickets:assess-compensation']),
+    [ROLES.FACILITIES_MANAGER]: Object.freeze(['dashboard:read', 'rooms:read', 'rooms:write', 'utilities:read', 'utilities:write', 'tickets:read', 'tickets:approve', 'tickets:schedule', 'tickets:assign', 'tickets:update', 'tickets:complete', 'tickets:assess-compensation', 'feedback:read', 'housekeeping:read', 'housekeeping:create', 'housekeeping:update']),
     [ROLES.BUILDING_MANAGER]: Object.freeze(['dashboard:read', 'students:read', 'rooms:read', 'rooms:write', 'utilities:read', 'utilities:write', 'services:read', 'services:update', 'contracts:read', 'contracts:update', 'applications:decide', 'tickets:read', 'tickets:approve', 'tickets:schedule', 'tickets:assign', 'tickets:assess-compensation']),
     [ROLES.SECURITY]: Object.freeze([
         'dashboard:read',
@@ -104,8 +104,8 @@ const ROLE_PERMISSIONS = Object.freeze({
         'students:read', 'residents:read', 'medical:records:read', 'medical:records:write', 'medical:incidents:read', 'medical:incidents:create'
     ]),
     [ROLES.SERVICE_PROVIDER]: Object.freeze(['tickets:read', 'tickets:update', 'tickets:complete', 'services:read', 'services:update']),
-    [ROLES.STUDENT]: Object.freeze(['student-portal:read', 'tickets:create', 'tickets:accept-own']),
-    [ROLES.MILITARY_STUDENT]: Object.freeze(['student-portal:read', 'tickets:create', 'tickets:accept-own']),
+    [ROLES.STUDENT]: Object.freeze(['student-portal:read', 'tickets:create', 'tickets:accept-own', 'feedback:create']),
+    [ROLES.MILITARY_STUDENT]: Object.freeze(['student-portal:read', 'tickets:create', 'tickets:accept-own', 'feedback:create']),
     [ROLES.ADMIN]: Object.freeze(['*'])
 });
 

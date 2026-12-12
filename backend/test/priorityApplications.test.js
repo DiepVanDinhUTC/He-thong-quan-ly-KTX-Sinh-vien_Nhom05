@@ -31,6 +31,7 @@ const fixture = (t, options = {}) => {
         contracts: options.contractStatus ? [{ maHopDong: 'OLD', maSinhVien: 'SV1', trangThai: options.contractStatus }] : []
     };
     const tx = {
+        securityViolation: { count: async () => options.violationCount || 0 },
         sinhVien: { findFirst: async ({ where, select }) => {
             assert.equal(where.userId, 'user1');
             assert.equal(select.dienUuTien, true);
@@ -87,6 +88,30 @@ const fixture = (t, options = {}) => {
     return { state, register };
 };
 
+test('three violations block registration before an application or contract is created', async (t) => {
+    const f = fixture(t, { violationCount: 3 });
+    const res = await f.register();
+    assert.equal(res.statusCode, 409);
+    assert.match(res.body.message, /3 biên bản/);
+    assert.equal(f.state.applications.length, 0);
+    assert.equal(f.state.contracts.length, 0);
+});
+
+test('two violations do not prevent registration', async (t) => {
+    const f = fixture(t, { violationCount: 2 });
+    assert.equal((await f.register()).statusCode, 201);
+});
+
+test('a pending application cannot be approved after the student reaches the violation limit', async (t) => {
+    const f = fixture(t, { pending: true, violationCount: 3 });
+    const res = response();
+    await contracts.createContract({ body: { maDangKy: 'OLD', maPhong: 'A101', ngayBatDau: '2026-11-01', ngayKetThuc: '2027-04-01', tongTien: 1500000 } }, res);
+    assert.equal(res.statusCode, 409);
+    assert.equal(f.state.applications[0].trangThai, 'PENDING');
+    assert.equal(f.state.room.soSinhVienHienTai, 2);
+    assert.equal(f.state.contracts.length, 0);
+});
+
 test('only meaningful priority values qualify; Không, zero, empty values, and null do not', () => {
     for (const dienUuTien of [undefined, null, '', '   ', 0, '0', ' 0 ', 'Không', ' KHÔNG ', 'khong', 'null', ' NULL ']) {
         assert.equal(isPriorityStudent({ dienUuTien }), false, String(dienUuTien));
@@ -114,10 +139,12 @@ test('a priority registration is approved immediately, reserves one place, and r
     assert.equal(res.body.contract.maSinhVien, 'SV1');
     assert.equal(res.body.contract.maPhong, 'A101');
     assert.equal(res.body.contract.trangThai, 'PENDING_PAYMENT');
-    assert.equal(res.body.contract.tongTien, 1500000);
+    assert.equal(res.body.contract.paymentPolicy, 'AUTO_PRIORITY');
+    assert.equal(res.body.contract.paymentDueAt.getTime() - res.body.contract.ngayTao.getTime(), 30 * 60 * 1000);
+    assert.equal(res.body.contract.tongTien, 1800000);
     const start = res.body.contract.ngayBatDau;
     const end = res.body.contract.ngayKetThuc;
-    assert.equal((end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth(), 5);
+    assert.equal((end.getUTCFullYear() - start.getUTCFullYear()) * 12 + end.getUTCMonth() - start.getUTCMonth(), 6);
     const approved = structuredClone(f.state);
     assert.equal((await f.register()).statusCode, 409);
     assert.deepEqual(f.state, approved);
@@ -186,20 +213,20 @@ test('a full, missing, mismatched, or unpriced room cannot leave an approved app
     }
 });
 
-test('automatic contract terms charge one five-month semester using the Vietnamese date and clamp month-end dates', () => {
+test('automatic contract terms charge one six-month semester using the Vietnamese date and clamp month-end dates', () => {
     const room = { phiNoiTruThang: 200000 };
     const terms = defaultContractTerms(room, new Date('2026-10-24T18:00:00Z'));
     assert.equal(terms.ngayBatDau.toISOString(), '2026-10-25T00:00:00.000Z');
-    assert.equal(terms.ngayKetThuc.toISOString(), '2027-03-25T00:00:00.000Z');
-    assert.equal(terms.tongTien, 1000000);
-    const monthEnd = defaultContractTerms(room, new Date('2026-09-30T01:00:00Z'));
+    assert.equal(terms.ngayKetThuc.toISOString(), '2027-04-25T00:00:00.000Z');
+    assert.equal(terms.tongTien, 1200000);
+    const monthEnd = defaultContractTerms(room, new Date('2026-08-31T01:00:00Z'));
     assert.equal(monthEnd.ngayKetThuc.toISOString(), '2027-02-28T00:00:00.000Z');
-    assert.equal(monthEnd.tongTien, 1000000);
+    assert.equal(monthEnd.tongTien, 1200000);
 });
 
-test('manual and automatic defaults agree on five-month dates and amounts across month ends', async () => {
+test('manual and automatic defaults agree on six-month dates and amounts across month ends', async () => {
     const { PAYMENT_PERIOD_MONTHS, currentHousingDate, housingPeriodEnd, defaultHousingAmount } = await import('../../frontend/src/utils/housingBilling.js');
-    assert.equal(PAYMENT_PERIOD_MONTHS, 5);
+    assert.equal(PAYMENT_PERIOD_MONTHS, 6);
     for (const timestamp of ['2026-10-24T18:00:00Z', '2026-09-30T01:00:00Z', '2027-09-30T01:00:00Z', '2026-01-31T01:00:00Z']) {
         for (const room of [{ phiNoiTruThang: 300000 }, { loaiPhong: 'QUAT' }, { loaiPhong: 'DIEU_HOA' }]) {
             const now = new Date(timestamp);
@@ -222,6 +249,9 @@ test('staff can still approve ordinary pending registrations using their chosen 
     assert.equal(f.state.applications[0].trangThai, 'APPROVED');
     assert.equal(res.body.data.tongTien, 1800000);
     assert.equal(res.body.data.trangThai, 'PENDING_PAYMENT');
+    assert.equal(res.body.data.paymentPolicy, 'STANDARD');
+    const { calculateContractDueAt } = require('../src/services/invoiceDueDates');
+    assert.equal(res.body.data.paymentDueAt.getTime(), calculateContractDueAt(res.body.data.ngayTao).getTime());
     assert.equal(f.state.room.soSinhVienHienTai, 3);
 });
 

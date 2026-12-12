@@ -94,10 +94,27 @@ test('housing API role gates and frontend actions agree for every role', async (
     }
 });
 
-test('archivists list transfer requests across buildings without assignments', async () => {
+test('a military learner can use their own housing-request and room-list endpoints, but cannot create a new dorm application', async () => {
+    const applications = require('../src/routes/api/v1/applications');
+    for (const [route, path, method, expected] of [
+        [router, '/housing-requests/mine', 'get', true],
+        [router, '/housing-requests', 'post', true],
+        [applications, '/rooms', 'get', true],
+        [applications, '/', 'post', false]
+    ]) {
+        const gate = route.stack.find((layer) => layer.route?.path === path && layer.route.methods[method]).route.stack[0].handle;
+        let allowed = false;
+        const res = response();
+        await gate({ user: { role: 'MILITARY_STUDENT', maSV: 'SV1' } }, res, () => { allowed = true; });
+        assert.equal(allowed, expected, `${method} ${path}`);
+        if (!expected) assert.equal(res.statusCode, 403);
+    }
+});
+
+test('archivists list transfer and return requests across buildings without assignments', async () => {
     const f = fixture();
     assert.equal((await f.list('ARCHIVIST')).statusCode, 200);
-    assert.deepEqual(f.calls.list.where, { requestType: 'TRANSFER' });
+    assert.deepEqual(f.calls.list.where, {});
     assert.equal(f.calls.scope, 0);
 });
 
@@ -226,14 +243,16 @@ test('housing decisions reject unsupported statuses and oversized notes before c
     }
 });
 
-test('return requests keep their existing building-manager workflow and scope', async () => {
+test('archivists can approve return requests and building managers retain their scope', async () => {
     const f = fixture({ requestType: 'RETURN', scope: ['A1'] });
-    assert.equal((await f.decide('ARCHIVIST')).statusCode, 403);
-    assert.equal((await f.decide('BUILDING_MANAGER')).statusCode, 200);
+    assert.equal((await f.decide('ARCHIVIST')).statusCode, 200);
+    assert.equal(f.calls.scope, 0);
     assert.equal(f.state.contract.trangThai, 'RETURNED');
     assert.equal(f.state.contract.tongTien, 3000000);
     assert.equal(f.state.rooms.A101.soSinhVienHienTai, 2);
     assert.equal(f.state.servicesCancelled, true);
+    const manager = fixture({ requestType: 'RETURN', scope: ['A1'] });
+    assert.equal((await manager.decide('BUILDING_MANAGER')).statusCode, 200);
     const outside = fixture({ requestType: 'RETURN', scope: ['B2'] });
     assert.equal((await outside.decide('BUILDING_MANAGER')).statusCode, 404);
     assert.equal(outside.calls.transactions, 0);

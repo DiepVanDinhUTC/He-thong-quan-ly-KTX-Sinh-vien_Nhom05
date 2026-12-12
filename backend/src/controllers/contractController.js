@@ -31,7 +31,7 @@ exports.createContract = async (req, res) => {
         return res.status(201).json({
             success: true,
             data: contract,
-            message: 'Đã duyệt đơn, tạo hợp đồng nháp ở trạng thái chờ thanh toán và giữ chỗ thành công.'
+            message: 'Đã duyệt đơn và giữ chỗ. Sinh viên cần thanh toán hợp đồng trong 3 ngày làm việc.'
         });
     } catch (error) {
         if (error.status) {
@@ -151,5 +151,20 @@ exports.updateContract = async (req, res) => {
         return res.status(200).json({ success: true, data: contract, message: 'Đã cập nhật hợp đồng.' });
     } catch (error) {
         return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : 'Không thể cập nhật hợp đồng.', error: error.status ? undefined : error.message });
+    }
+};
+
+// The building manager records the actual handover, using server time.
+exports.checkIn = async (req, res) => {
+    try {
+        const result = await prisma.hopDong.updateMany({
+            where: { maHopDong: req.params.id, trangThai: 'ACTIVE', checkedInAt: null,
+                ...(req.buildingScope === null ? {} : { phong: { is: { maToaNha: { in: req.buildingScope } } } }) },
+            data: { checkedInAt: new Date(), checkedInById: req.user.id }
+        });
+        if (result.count !== 1) return res.status(409).json({ success: false, message: 'Hợp đồng không hợp lệ, đã check-in hoặc không thuộc tòa được phân công.' });
+        return res.json({ success: true, message: 'Đã xác nhận sinh viên nhận chìa khóa và check-in.' });
+    } catch (error) {
+        return res.status(500).json({ success: false, message: 'Không thể ghi nhận check-in.' });
     }
 };

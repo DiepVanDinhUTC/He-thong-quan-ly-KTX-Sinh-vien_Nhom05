@@ -7,7 +7,7 @@ const ASSIGNED_DASHBOARD_ROLES = new Set([ROLES.FACILITIES_MANAGER, ROLES.BUILDI
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 const createDashboardController = ({ db = prisma, now = () => new Date() } = {}) => async (req, res) => {
-    if (!ROLES.hasPermission(req.user?.role, 'dashboard:read')) return res.status(403).json({ success: false, message: 'Tài khoản không có quyền xem thống kê BQL.' });
+    if (!ROLES.hasPermission(req.user?.role, 'dashboard:read')) return res.status(403).json({ success: false, message: 'Tài khoản không có quyền xem thống kê Phòng Chăm sóc người học.' });
     const months = req.query.months ?? '6';
     const selectedBuilding = req.query.maToaNha;
     if (!['3', '6', '12'].includes(months) || (selectedBuilding !== undefined && (typeof selectedBuilding !== 'string' || !selectedBuilding.trim() || selectedBuilding.length > 20))) {
@@ -30,11 +30,12 @@ const createDashboardController = ({ db = prisma, now = () => new Date() } = {})
         const roomScope = scoped ? { maToaNha: { in: buildingIds } } : {};
         const contractScope = scoped ? { phong: { is: roomScope } } : {};
         const invoiceScope = scoped ? { hopDong: { is: contractScope } } : {};
+        const monthlyScope = scoped ? { OR: [invoiceScope, { militaryUtilityPeriod: { is: contractScope } }] } : {};
         const dateRange = { gte: period.start, lte: period.end };
         const [rooms, contracts, monthlyInvoices, tickets, receipts] = await Promise.all([
             db.phong.findMany({ where: roomScope, select: { maToaNha: true, soSinhVienToiDa: true, soSinhVienHienTai: true, ...occupancyRelations } }),
-            db.hopDong.findMany({ where: { trangThai: 'PENDING_PAYMENT', ...contractScope }, select: { tongTien: true, ngayTao: true, phong: { select: { maToaNha: true } } } }),
-            db.monthlyInvoice.findMany({ where: { status: 'UNPAID', ...invoiceScope }, select: { totalAmount: true, periodStart: true, hopDong: { select: { phong: { select: { maToaNha: true } } } } } }),
+            db.hopDong.findMany({ where: { trangThai: 'PENDING_PAYMENT', ...contractScope }, select: { tongTien: true, ngayTao: true, paymentDueAt: true, phong: { select: { maToaNha: true } } } }),
+            db.monthlyInvoice.findMany({ where: { status: 'UNPAID', ...monthlyScope }, select: { totalAmount: true, periodStart: true, createdAt: true, militaryUtilityPeriodId: true, hopDong: { select: { phong: { select: { maToaNha: true } } } }, militaryUtilityPeriod: { select: { phong: { select: { maToaNha: true } } } } } }),
             db.maintenanceTicket.findMany({
                 where: { ...contractScope, status: { not: 'REJECTED' }, OR: [{ createdAt: dateRange }, { resolvedAt: dateRange }, { completedAt: dateRange }] },
                 select: { category: true, status: true, createdAt: true, resolvedAt: true, completedAt: true, phong: { select: { maToaNha: true } } }

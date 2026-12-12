@@ -1,4 +1,8 @@
+> **Cập nhật:** Luồng học viên hiện dùng QLĐT giả lập và tự xếp phòng. Các hướng dẫn SIS bên dưới là lịch sử; xem [README-QLDT-GDQP.md](README-QLDT-GDQP.md).
+
 # Job cấp tài khoản học viên quân sự từ SIS
+
+> Quy tắc hiện hành: job SIS chỉ cập nhật hồ sơ/tài khoản, không tự phân phòng theo thời điểm chạy job. Cán bộ chọn ngày bắt đầu để bố trí đợt 10 ngày tại **Xếp phòng quân sự**. Hợp đồng và chỗ nội trú gốc được giữ riêng. Xem [README-MILITARY-STUDENT.md](README-MILITARY-STUDENT.md) trước khi chạy demo phân phòng.
 
 Job lấy danh sách đăng ký học phần GDQP từ SIS, giữ các bản ghi khớp mã học phần, đợt học và khoa đã cấu hình, rồi đánh dấu hồ sơ `laHocVienQuanSu=true` và cấp tài khoản nếu cần. Job có thể chạy theo lịch hoặc chạy một lượt bằng lệnh.
 
@@ -28,10 +32,11 @@ Mỗi hồ sơ SIS cần kèm danh sách đăng ký trong `courseRegistrations`,
 ## Cách cấp tài khoản
 
 - Username là mã sinh viên; tài khoản mới có vai trò `MILITARY_STUDENT` và mật khẩu khởi tạo lấy từ `SIS_MILITARY_STUDENT_DEFAULT_PASSWORD` (hoặc biến mật khẩu SIS sinh viên hiện có nếu biến này để trống).
-- Hồ sơ được đánh dấu `laHocVienQuanSu=true`; nếu đã có tài khoản `STUDENT` hoặc `MILITARY_STUDENT`, job giữ nguyên vai trò và mật khẩu. Tài khoản vai trò khác được bỏ qua để kiểm tra thủ công.
+- Hồ sơ được đánh dấu `laHocVienQuanSu=true`; tài khoản `STUDENT` hiện có chuyển sang `MILITARY_STUDENT`, giữ nguyên tên đăng nhập, mật khẩu, hợp đồng và hóa đơn. Tài khoản `MILITARY_STUDENT` hiện có được giữ nguyên; vai trò khác được bỏ qua để kiểm tra thủ công.
+- Với tài khoản được chuyển từ `STUDENT`, hệ thống lưu vai trò gốc và mã học phần/đợt; khi phân phòng quân sự kết thúc, tài khoản tự trở về `STUDENT`. Tài khoản học viên tạo mới không bị chuyển. Cùng một học phần/đợt đã kết thúc không tự chuyển lại khi đồng bộ SIS; đợt mới cần có mã đợt khác.
 - Nếu chưa có tài khoản, job tạo tài khoản `MILITARY_STUDENT`. Hồ sơ được cập nhật theo mã sinh viên; job chạy lại không tạo tài khoản trùng. Lỗi từng học viên được đưa vào `skipped`, các học viên còn lại vẫn tiếp tục xử lý.
 - Chạy thủ công: `cd backend` rồi `npm run job:sync-gdqp`.
-- Log cron ghi tổng số đăng ký nhận được, được chọn, tài khoản tạo, hồ sơ gắn diện quân sự, hồ sơ liên kết và danh sách lý do bỏ qua.
+- Log cron và kết quả trên giao diện ghi tổng số đăng ký nhận được, được chọn, tài khoản tạo mới, tài khoản chuyển vai trò, hồ sơ gắn diện quân sự và hồ sơ liên kết.
 
 > Nếu chạy nhiều instance backend, chỉ bật cron trên một instance. Cơ chế chống chạy chồng chỉ áp dụng trong cùng tiến trình.
 
@@ -41,7 +46,7 @@ Backend chính dùng endpoint SIS mock trên cùng cổng `5000`. Cấu hình hi
 
 SIS mock trả 50 đăng ký hợp lệ. Đồng bộ chạy theo lô tối đa 5 hồ sơ để giới hạn kết nối database; hồ sơ đã xử lý được cập nhật theo mã sinh viên nên chạy lại không tạo tài khoản trùng. Các đăng ký lặp cho cùng mã sinh viên được gộp thành một hồ sơ.
 
-Database chính hiện có sức chứa 48 chỗ trong nửa số phòng A1 được chọn, nên với 50 học viên, hệ thống tiếp nhận đủ hồ sơ, tự xếp tối đa 48 người theo giới tính và báo số còn chờ phòng. Muốn xếp đủ 50 cần tăng sức chứa hợp lệ hoặc cho phép thêm phòng A1.
+Với bộ phòng mẫu có 48 chỗ quân sự và 50 học viên, đồng bộ tiếp nhận đủ hồ sơ. Sau đó cán bộ chọn ngày bắt đầu và bấm **Xếp phòng đợt 10 ngày**: tối đa 48 người được xếp theo giới tính, số còn lại chờ phòng. Muốn xếp đủ 50 cần tăng sức chứa hợp lệ hoặc cho phép thêm phòng A1.
 
 ## Demo tách biệt trên database Docker
 
@@ -87,11 +92,11 @@ $env:SIS_GDQP_TIMEZONE = 'Asia/Ho_Chi_Minh'
 npm run dev
 ```
 
-Backend chạy ở `http://localhost:5001`. Gọi `http://localhost:5001/api/v1/mock/sis-utc/students` để xem nguồn SIS dùng chung. API trả 50 hồ sơ và 50 đăng ký GDQP hợp lệ; với database demo mới, job tiếp nhận đủ 50 hồ sơ. Phòng A1 trong bộ dữ liệu demo có 48 chỗ trong khu dành riêng cho quân sự, vì vậy hai học viên sẽ được báo là đang chờ xếp phòng.
+Backend chạy ở `http://localhost:5001`. Gọi `http://localhost:5001/api/v1/mock/sis-utc/students` để xem nguồn SIS dùng chung. API trả 50 hồ sơ và 50 đăng ký GDQP hợp lệ; với database demo mới, job tiếp nhận đủ 50 hồ sơ. Chọn ngày bắt đầu trong giao diện cán bộ trước khi phân phòng. Nếu bộ phòng demo có 48 chỗ quân sự thì sau lượt phân phòng, hai học viên còn chờ chỗ phù hợp.
 
 ### 4. Xem job tự động chạy
 
-Chờ tối đa một phút và xem terminal backend. Ở lượt đầu trên DB demo mới, log tổng kết dự kiến có `received: 50`, `selected: 50`, `createdAccounts: 50`, `linkedProfiles: 50`, `skipped: 0`; kết quả xếp phòng báo tối đa 48 người được xếp, hai người chờ sức chứa bổ sung. Các lượt sau cập nhật cùng 50 hồ sơ, không tạo tài khoản trùng.
+Chờ tối đa một phút và xem terminal backend. Ở lượt đầu trên DB demo mới, log tổng kết dự kiến có `received: 50`, `selected: 50`, `createdAccounts: 50`, `linkedProfiles: 50`, `skipped: 0`. Các lượt sau cập nhật cùng 50 hồ sơ, không tạo tài khoản trùng và không mở lại hoặc kéo dài phân phòng. Cán bộ chủ động chọn ngày bắt đầu để phân phòng đợt 10 ngày.
 
 Để chạy ngay một lượt khác thủ công, mở PowerShell thứ ba, đặt lại các biến DB và SIS như ở bước 3 rồi chạy:
 

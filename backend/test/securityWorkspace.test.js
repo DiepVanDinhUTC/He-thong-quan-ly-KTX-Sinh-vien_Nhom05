@@ -3,6 +3,8 @@ const assert = require('node:assert/strict');
 const ROLES = require('../src/config/roles');
 const rooms = require('../src/routes/api/v1/rooms');
 const tickets = require('../src/routes/api/v1/tickets');
+const studentFeedback = require('../src/routes/api/v1/studentFeedback');
+const roomHousekeeping = require('../src/routes/api/v1/roomHousekeeping');
 const securityMedical = require('../src/routes/api/v1/securityMedical');
 
 const response = () => ({
@@ -31,7 +33,6 @@ test('security signs in to its home and has three independent navigation destina
         }
     }
 });
-
 test('frontend room and repair access agrees with API permissions after separating security', async () => {
     const { roleCanAccess } = await import('../../frontend/src/utils/accessControl.js');
     for (const role of ROLES.KNOWN_ROLES) {
@@ -50,6 +51,32 @@ test('frontend room and repair access agrees with API permissions after separati
     }
 });
 
+test('student feedback inbox is available to facilities managers, not unrelated staff or students', async () => {
+    const { roleCanAccess } = await import('../../frontend/src/utils/accessControl.js');
+    const getRoute = studentFeedback.stack.find((layer) => layer.route?.path === '/' && layer.route.methods.get).route;
+    for (const role of ROLES.KNOWN_ROLES) {
+        const shouldAccess = ['FACILITIES_MANAGER', 'ADMIN'].includes(role);
+        assert.equal(roleCanAccess(role, '/student-feedbacks'), shouldAccess, `${role}: frontend feedback access`);
+        assert.equal(ROLES.hasPermission(role, 'feedback:read'), shouldAccess, `${role}: feedback permission`);
+        const result = await checkGate(getRoute.stack[0].handle, role);
+        assert.equal(result.allowed, shouldAccess, `${role}: API feedback access`);
+    }
+});
+
+test('room housekeeping evaluation is restricted to facilities managers', async () => {
+    const { roleCanAccess } = await import('../../frontend/src/utils/accessControl.js');
+    for (const [method, permission] of [['get', 'housekeeping:read'], ['post', 'housekeeping:create'], ['patch', 'housekeeping:update']]) {
+        const path = method === 'patch' ? '/:id' : '/';
+        const route = roomHousekeeping.stack.find((layer) => layer.route?.path === path && layer.route.methods[method]).route;
+        for (const role of ROLES.KNOWN_ROLES) {
+            const shouldAccess = ['FACILITIES_MANAGER', 'ADMIN'].includes(role);
+            assert.equal(roleCanAccess(role, '/room-housekeeping'), shouldAccess, `${role}: frontend housekeeping access`);
+            assert.equal(ROLES.hasPermission(role, permission), shouldAccess, `${role}: ${permission}`);
+            assert.equal((await checkGate(route.stack[0].handle, role)).allowed, shouldAccess, `${role}: API ${method}`);
+        }
+    }
+});
+
 test('security retains guest check-in, checkout, resident lookup, and violation recording without medical access', async () => {
     for (const [path, method] of [
         ['/residents', 'get'], ['/access-logs', 'get'], ['/access-logs', 'post'],
@@ -63,4 +90,18 @@ test('security retains guest check-in, checkout, resident lookup, and violation 
         assert.equal(result.res.statusCode, 403, path);
         assert.equal((await checkGate(gate(securityMedical, path), 'MEDICAL_OFFICER')).allowed, true, path);
     }
+});
+
+test('security has global resident and violation scope; archivists read but cannot create violations', async () => {
+    for (const path of ['/residents', '/violations']) {
+        const route = securityMedical.stack.find((layer) => layer.route?.path === path && layer.route.methods.get).route;
+        const scope = route.stack[2].handle;
+        const req = { user: { role: 'SECURITY' }, query: {} };
+        let nextCalled = false;
+        await scope(req, response(), () => { nextCalled = true; });
+        assert.equal(nextCalled, true);
+        assert.equal(req.buildingScope, null);
+    }
+    assert.equal((await checkGate(gate(securityMedical, '/violations', 'post'), 'ARCHIVIST')).allowed, false);
+    assert.equal((await checkGate(gate(securityMedical, '/violation-summary'), 'ARCHIVIST')).allowed, true);
 });
