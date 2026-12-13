@@ -99,3 +99,19 @@ test('eligibility uses confirmed restrictive decisions overlapping the intended 
     await assert.rejects(assertRenewalEligible(tx, 'SV1', new Date('2099-03-01'), new Date('2099-07-01')), { status: 409 });
     await assertRenewalEligible(tx, 'SV1', new Date('2099-06-01'), new Date('2100-01-01'));
 });
+
+test('missing decision columns return an actionable service error without bypassing eligibility', async () => {
+    const missing = Object.assign(new Error('Missing status column'), {
+        code: 'P2022', meta: { modelName: 'SecurityViolation', column: 't1.status' }
+    });
+    const tx = { securityViolation: { findFirst: async () => { throw missing; } } };
+    await assert.rejects(assertRenewalEligible(tx, 'SV1'), (error) => {
+        assert.equal(error.status, 503);
+        assert.match(error.message, /liên hệ bộ phận quản lý KTX/);
+        assert.equal(error.cause, missing);
+        return true;
+    });
+    const unavailable = new Error('Database unavailable');
+    tx.securityViolation.findFirst = async () => { throw unavailable; };
+    await assert.rejects(assertRenewalEligible(tx, 'SV1'), (error) => error === unavailable);
+});

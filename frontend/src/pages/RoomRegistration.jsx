@@ -79,7 +79,7 @@ const RoomRegistration = () => {
   };
 
   const confirmRegistration = async () => {
-    if (!termsAccepted || !selectedType || !selectedRoom) return;
+    if (submitting || !termsAccepted || !selectedType || !selectedRoom) return;
     setSubmitting(true);
     setError('');
     setSuccess('');
@@ -90,6 +90,12 @@ const RoomRegistration = () => {
       setSelectedRoom('');
       setShowTerms(false);
       await loadData();
+      navigate('/bill-payment', {
+        replace: true,
+        state: {
+          registrationMessage: response.message || 'Đăng ký thành công. Hợp đồng nháp đã được tạo; vui lòng thanh toán để hoàn tất thủ tục nội trú.',
+        },
+      });
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Không thể gửi đơn đăng ký.');
     } finally {
@@ -112,7 +118,7 @@ const RoomRegistration = () => {
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
         <section className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
           <h2 className="text-xl font-bold">{t("Gửi nguyện vọng loại phòng")}</h2>
-          <p className="mt-1 text-sm text-gray-500">{t("Thông tin sinh viên được lấy từ hồ sơ đã đăng nhập. Sinh viên diện ưu tiên được tự động duyệt và tạo hợp đồng nháp khi phòng đã chọn còn chỗ; các đơn khác chờ Phòng Chăm sóc người học xác nhận.")}</p>
+          <p className="mt-1 text-sm text-gray-500">{t("Thông tin sinh viên được lấy từ hồ sơ đã đăng nhập. Mọi sinh viên đăng ký thành công đều được tạo hợp đồng nháp chờ thanh toán khi phòng đã chọn còn chỗ. Hệ thống tự động chuyển đến trang thanh toán để hoàn tất đăng ký.")}</p>
           <div className="mt-5 grid grid-cols-1 gap-3 rounded-xl bg-blue-50 p-4 text-sm sm:grid-cols-2">
             <p><span className="text-gray-500">{t("Sinh viên:")}</span> <strong>{student?.hoTen || student?.username || t("Đang tải...")}</strong></p>
             <p><span className="text-gray-500">{t("Mã sinh viên:")}</span> <strong>{student?.maSV || '—'}</strong></p>
@@ -121,7 +127,7 @@ const RoomRegistration = () => {
             {student?.isPriority && <p className="font-semibold text-amber-800 sm:col-span-2">{t("Diện ưu tiên:") + ' '}{student.dienUuTien}</p>}
           </div>
           <p className="mt-4 text-sm font-semibold text-blue-800">{t("Phí nội trú thu theo học kỳ: 6 tháng/lần, tính theo giá tháng của phòng được xếp.")}</p>
-          <p className="mt-2 text-sm text-amber-800">{t("Đơn ưu tiên được duyệt tự động phải thanh toán trong 30 phút. Đơn được nhân viên duyệt có hạn 3 ngày làm việc, tính từ lúc duyệt; quá hạn hợp đồng nháp sẽ bị hủy.")}</p>
+          <p className="mt-2 text-sm text-amber-800">{t("Sinh viên diện ưu tiên có hạn thanh toán 30 phút; sinh viên khác có hạn 3 ngày làm việc, tính từ lúc tạo hợp đồng nháp. Quá hạn thanh toán, hợp đồng nháp sẽ bị hủy.")}</p>
 
           <form onSubmit={submitRegistration}>
             <fieldset className="mt-6" disabled={loading || !dataReady || submitting || applications.some((item) => item.trangThai === 'PENDING') || Boolean(student?.maPhong)}>
@@ -174,7 +180,7 @@ const RoomRegistration = () => {
             <p className="mt-1 text-sm text-slate-500">{t("Vui lòng đọc điều khoản và nội quy ký túc xá, sau đó xác nhận trước khi gửi đơn đăng ký.")}</p>
           </div>
           <div className="max-h-[55vh] space-y-4 overflow-y-auto px-6 py-5 text-sm leading-6 text-slate-700">
-            <p><strong>{t("1. Thông tin đăng ký:")}</strong>{' ' + t("Sinh viên cam kết thông tin hồ sơ và nguyện vọng phòng cung cấp là chính xác. Đơn của sinh viên diện ưu tiên được hệ thống tự động duyệt và tạo hợp đồng nháp khi phòng còn chỗ; các đơn khác được Phòng Chăm sóc người học kiểm tra và xác nhận.")}</p>
+            <p><strong>{t("1. Thông tin đăng ký:")}</strong>{' ' + t("Sinh viên cam kết thông tin hồ sơ và phòng đăng ký là chính xác. Khi đăng ký thành công, hệ thống tự động tạo hợp đồng nháp chờ thanh toán cho mọi sinh viên và chuyển đến trang thanh toán.")}</p>
             <p><strong>{t("2. Sử dụng phòng:")}</strong>{' ' + t("Sinh viên ở đúng phòng được bố trí, không tự ý chuyển nhượng, cho thuê, cho mượn chỗ ở hoặc đưa người khác vào ở dài ngày khi chưa được phép.")}</p>
             <p><strong>{t("3. An ninh và trật tự:")}</strong>{' ' + t("Chấp hành giờ giấc, nội quy sinh hoạt, hướng dẫn của Phòng Chăm sóc người học; không gây mất trật tự, sử dụng chất cấm, tàng trữ vật nguy hiểm hoặc thực hiện hành vi vi phạm pháp luật.")}</p>
             <p><strong>{t("4. Phòng cháy và an toàn:")}</strong>{' ' + t("Không tự ý câu mắc điện, đun nấu hoặc sử dụng thiết bị có nguy cơ cháy nổ trái quy định. Giữ thông thoáng lối thoát hiểm và báo ngay sự cố cho cán bộ quản lý.")}</p>

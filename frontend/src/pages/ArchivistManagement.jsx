@@ -21,9 +21,8 @@ import { currentHousingDate, housingPeriodEnd, defaultHousingAmount } from '../u
 const tabs = [
   { id: 'students', label: 'Hồ sơ sinh viên', Icon: Users },
   { id: 'temporary-residence', label: 'Đăng ký tạm trú', Icon: FileCheck2 },
-  { id: 'applications', label: 'Xét duyệt lưu trú', Icon: ClipboardCheck },
+  { id: 'applications', label: 'Hợp đồng lưu trú', Icon: ClipboardCheck },
   { id: 'rooms', label: 'Xếp / chuyển phòng', Icon: DoorOpen },
-  { id: 'transfers', label: 'Duyệt chuyển phòng', Icon: ArrowLeftRight },
   { id: 'discipline', label: 'Thông tin & kỷ luật', Icon: ShieldAlert },
 ];
 
