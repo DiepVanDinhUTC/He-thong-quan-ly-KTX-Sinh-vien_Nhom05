@@ -1,3 +1,5 @@
+const { isMissingViolationSchema } = require('./violationSchema');
+
 // QD 2506/QD-DHGTVT, appendix pp. 13-14. Sanctions depend on the rule and occurrence.
 const RULES = [
     ['PROHIBITED_ITEMS', 'Ma túy, vũ khí, chất cháy nổ, tài liệu cấm và hoạt động bị cấm', 'TERMINATION', null, 'Chấm dứt hợp đồng, buộc ra khỏi KTX', null, 'Chuyển cơ quan, đơn vị chức năng xử lý.'],
@@ -23,7 +25,15 @@ const recommendation = (category, occurrence) => {
 const restrictionWhere = (maSinhVien, now = new Date()) => ({ maSinhVien, status: 'CONFIRMED', sanction: { in: ['NO_NEXT_TERM', 'TERMINATION'] }, banFrom: { lte: now }, banUntil: { gt: now } });
 const assertRenewalEligible = async (tx, maSinhVien, start = new Date(), end) => {
     const until = end || new Date(new Date(start).setMonth(new Date(start).getMonth() + 6));
-    const decision = await tx.securityViolation.findFirst({ where: { maSinhVien, status: 'CONFIRMED', sanction: { in: ['NO_NEXT_TERM', 'TERMINATION'] }, banFrom: { lt: until }, banUntil: { gt: start } } });
+    let decision;
+    try {
+        decision = await tx.securityViolation.findFirst({ where: { maSinhVien, status: 'CONFIRMED', sanction: { in: ['NO_NEXT_TERM', 'TERMINATION'] }, banFrom: { lt: until }, banUntil: { gt: start } } });
+    } catch (error) {
+        if (isMissingViolationSchema(error)) {
+            throw Object.assign(new Error('Hệ thống chưa sẵn sàng kiểm tra điều kiện lưu trú. Vui lòng liên hệ bộ phận quản lý KTX.'), { status: 503, cause: error });
+        }
+        throw error;
+    }
     if (decision) throw Object.assign(new Error('Sinh viên đang trong kỳ không được ở KTX theo quyết định xử lý vi phạm đã duyệt.'), { status: 409 });
 };
 module.exports = { RULES, SANCTIONS, recommendation, restrictionWhere, assertRenewalEligible };

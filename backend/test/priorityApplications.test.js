@@ -27,7 +27,7 @@ const fixture = (t, options = {}) => {
     const state = {
         student: { maSV: 'SV1', dienUuTien: 'Hộ nghèo', ...options.student },
         room: { maPhong: 'A101', loaiPhong: 'CO_BAN', soSinhVienToiDa: 4, soSinhVienHienTai: 2, phiNoiTruThang: 300000, ...options.room },
-        applications: options.pending ? [{ maDangKy: 'OLD', maSinhVien: 'SV1', trangThai: 'PENDING' }] : [],
+        applications: options.pending ? [{ maDangKy: 'OLD', maSinhVien: 'SV1', loaiPhongYeuCau: 'CO_BAN', maPhongYeuCau: 'A101', trangThai: 'PENDING' }] : [],
         contracts: options.contractStatus ? [{ maHopDong: 'OLD', maSinhVien: 'SV1', trangThai: options.contractStatus }] : []
     };
     const tx = {
@@ -151,15 +151,25 @@ test('a priority registration is approved immediately, reserves one place, and r
 });
 
 for (const dienUuTien of [null, '', 'Không', '0']) {
-    test(`non-priority registration (${String(dienUuTien)}) stays pending even if the client claims priority`, async (t) => {
+    test(`non-priority registration (${String(dienUuTien)}) creates a payable draft with the standard deadline`, async (t) => {
         const f = fixture(t, { student: { dienUuTien } });
         const res = await f.register({ dienUuTien: 'Hộ nghèo', isPriority: true });
         assert.equal(res.statusCode, 201);
-        assert.equal(res.body.autoApproved, false);
-        assert.equal(res.body.data.trangThai, 'PENDING');
-        assert.equal(res.body.contract, null);
-        assert.equal(f.state.contracts.length, 0);
-        assert.equal(f.state.room.soSinhVienHienTai, 2);
+        assert.equal(res.body.autoApproved, true);
+        assert.equal(res.body.data.trangThai, 'APPROVED');
+        assert.equal(f.state.applications[0].trangThai, 'APPROVED');
+        assert.equal(res.body.contract.trangThai, 'PENDING_PAYMENT');
+        assert.equal(res.body.contract.maSinhVien, 'SV1');
+        assert.equal(res.body.contract.maPhong, 'A101');
+        assert.equal(res.body.contract.tongTien, 1800000);
+        assert.equal(res.body.contract.paymentPolicy, 'STANDARD');
+        const { calculateContractDueAt, configuredHolidays } = require('../src/services/invoiceDueDates');
+        assert.equal(res.body.contract.paymentDueAt.getTime(), calculateContractDueAt(res.body.contract.ngayTao, false, configuredHolidays()).getTime());
+        assert.equal(f.state.contracts.length, 1);
+        assert.equal(f.state.room.soSinhVienHienTai, 3);
+        const registered = structuredClone(f.state);
+        assert.equal((await f.register()).statusCode, 409);
+        assert.deepEqual(f.state, registered);
     });
 }
 
@@ -173,6 +183,21 @@ test('existing pending applications and live contracts prevent duplicate registr
     }
 });
 
+test('a student who returned a room can register again without changing their old contract', async (t) => {
+    for (const contractStatus of ['RETURNED', 'CANCELLED', 'EXPIRED']) {
+        const f = fixture(t, { contractStatus, student: { dienUuTien: null } });
+        const oldContract = structuredClone(f.state.contracts[0]);
+        const res = await f.register();
+        assert.equal(res.statusCode, 201);
+        assert.equal(res.body.contract.trangThai, 'PENDING_PAYMENT');
+        assert.equal(res.body.data.trangThai, 'APPROVED');
+        assert.equal(f.state.contracts.length, 2);
+        assert.deepEqual(f.state.contracts[0], oldContract);
+        assert.equal(f.state.room.soSinhVienHienTai, 3);
+        t.mock.restoreAll();
+    }
+});
+
 test('a student with an active military room cannot reserve a second bed through registration', async (t) => {
     const f = fixture(t, { student: { militaryRoomAssignments: [{ id: 'QS1' }] } });
     const before = structuredClone(f.state);
@@ -181,13 +206,12 @@ test('a student with an active military room cannot reserve a second bed through
 });
 
 test('approval rejects an old pending application when the student has since received a military room', async (t) => {
-    const f = fixture(t, { student: { dienUuTien: null } });
-    await f.register();
+    const f = fixture(t, { pending: true, student: { dienUuTien: null } });
     f.state.applications[0].sinhVien = { militaryRoomAssignments: [{ id: 'QS1' }] };
     const before = structuredClone(f.state);
     const res = response();
     await contracts.createContract({ body: {
-        maDangKy: 'DK1', maPhong: 'A101', ngayBatDau: '2026-11-01', ngayKetThuc: '2027-04-01', tongTien: 1500000
+        maDangKy: 'OLD', maPhong: 'A101', ngayBatDau: '2026-11-01', ngayKetThuc: '2027-04-01', tongTien: 1500000
     } }, res);
     assert.equal(res.statusCode, 409);
     assert.deepEqual(f.state, before);
@@ -205,11 +229,13 @@ test('a full, missing, mismatched, or unpriced room cannot leave an approved app
         [{ failContract: true }, 500],
         [{ serializationConflict: true }, 409]
     ]) {
-        const f = fixture(t, options);
-        const before = structuredClone(f.state);
-        assert.equal((await f.register()).statusCode, expectedStatus);
-        assert.deepEqual(f.state, before);
-        t.mock.restoreAll();
+        for (const dienUuTien of ['Hộ nghèo', null]) {
+            const f = fixture(t, { ...options, student: { dienUuTien } });
+            const before = structuredClone(f.state);
+            assert.equal((await f.register()).statusCode, expectedStatus);
+            assert.deepEqual(f.state, before);
+            t.mock.restoreAll();
+        }
     }
 });
 
@@ -239,11 +265,10 @@ test('manual and automatic defaults agree on six-month dates and amounts across 
 });
 
 test('staff can still approve ordinary pending registrations using their chosen terms', async (t) => {
-    const f = fixture(t, { student: { dienUuTien: 'Không' } });
-    await f.register();
+    const f = fixture(t, { pending: true, student: { dienUuTien: 'Không' } });
     const res = response();
     await contracts.createContract({ body: {
-        maDangKy: 'DK1', maPhong: 'A101', ngayBatDau: '2026-11-01', ngayKetThuc: '2027-05-01', tongTien: 1800000
+        maDangKy: 'OLD', maPhong: 'A101', ngayBatDau: '2026-11-01', ngayKetThuc: '2027-05-01', tongTien: 1800000
     } }, res);
     assert.equal(res.statusCode, 201);
     assert.equal(f.state.applications[0].trangThai, 'APPROVED');

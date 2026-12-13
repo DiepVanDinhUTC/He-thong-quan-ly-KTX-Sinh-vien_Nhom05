@@ -30,8 +30,14 @@ const ResidentSearch = ({ residents, value, onChange, className }) => {
   const [open, setOpen] = useState(false);
   const selected = residents.find((resident) => resident.maSV === value);
   const normalize = (text) => text.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-  const matches = query.trim() ? residents.filter((resident) => normalize(`${resident.hoTen} ${resident.maSV} ${resident.soPhong} ${resident.tenToaNha}`).includes(normalize(query.trim()))).slice(0, 30) : [];
-  return <div className="relative">
+  const searchTerms = normalize(query).trim().split(/\s+/).filter(Boolean);
+  const matches = searchTerms.length ? residents.filter((resident) => {
+    const searchable = normalize(`${resident.hoTen} ${resident.maSV} Phòng ${resident.soPhong} ${resident.tenToaNha}`);
+    return searchTerms.every((term) => searchable.includes(term));
+  }).slice(0, 30) : [];
+  return <div className="relative" onBlur={(event) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+  }}>
     <input className={className} required value={selected ? `${selected.hoTen} · ${selected.maSV} · Phòng ${selected.soPhong} (${selected.tenToaNha})` : query}
       onChange={(event) => { onChange(''); setQuery(event.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
       onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false); }} placeholder="Tìm theo tên, mã SV, phòng hoặc tòa nhà" autoComplete="off" />
@@ -169,6 +175,7 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
 
   const submitMedicalIncident = (event) => {
     event.preventDefault();
+    if (!incidentForm.maSinhVien) { setError('Vui lòng chọn sinh viên từ kết quả tìm kiếm.'); return; }
     runAction(() => securityMedicalApi.createMedicalIncident({
       ...incidentForm,
       medicationQuantity: incidentForm.medicationQuantity || null,
@@ -285,7 +292,7 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
 
             {activeTab === 'health' && canMedical && <div className="grid items-start gap-5 xl:grid-cols-[minmax(320px,0.72fr)_minmax(0,1.28fr)]">
               <MedicalPanel title="Hồ sơ sức khỏe" description="Thông tin sức khỏe của sinh viên đang lưu trú tại mọi tòa nhà trong KTX.">
-                <label className={labelClass}>Chọn cư dân{renderResidentSelect(selectedHealthResident, setSelectedHealthResident)}</label>
+                <label className={labelClass}>Chọn cư dân<ResidentSearch residents={residents} value={selectedHealthResident} onChange={setSelectedHealthResident} className={controlClass} /></label>
                 {selectedResident && <div className="mt-3 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">{selectedResident.hoTen} · {selectedResident.maSV}<br />{selectedResident.tenToaNha} · Phòng {selectedResident.soPhong}</div>}
                 {!residents.length && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">Chưa có cư dân nội trú trong KTX.</p>}
               </MedicalPanel>
@@ -306,7 +313,7 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
             {activeTab === 'incidents' && canMedical && <div className="grid items-start gap-5 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
               <MedicalPanel title="Ghi nhận sự cố y tế / cấp thuốc" description="Lưu biểu hiện, cách sơ cứu, thuốc và hướng dẫn theo dõi sau khi xử lý.">
                 <form onSubmit={submitMedicalIncident} className="space-y-4">
-                  <label className={labelClass}>Sinh viên{renderResidentSelect(incidentForm.maSinhVien, (maSinhVien) => setIncidentForm({ ...incidentForm, maSinhVien }))}</label>
+                  <label className={labelClass}>Sinh viên<ResidentSearch residents={residents} value={incidentForm.maSinhVien} onChange={(maSinhVien) => setIncidentForm({ ...incidentForm, maSinhVien })} className={controlClass} /></label>
                   <div className="grid gap-3 sm:grid-cols-2"><label className={labelClass}>Loại sự cố<select value={incidentForm.incidentType} onChange={(event) => setIncidentForm({ ...incidentForm, incidentType: event.target.value })} className={controlClass}><option value="ILLNESS">Ốm / bệnh</option><option value="INJURY">Chấn thương</option><option value="EMERGENCY">Cấp cứu</option><option value="MEDICATION">Cấp thuốc</option><option value="OTHER">Khác</option></select></label><label className={labelClass}>Thời điểm<input type="datetime-local" required value={incidentForm.occurredAt} onChange={(event) => setIncidentForm({ ...incidentForm, occurredAt: event.target.value })} className={controlClass} /></label></div>
                   <label className={labelClass}>Biểu hiện / tình trạng<textarea required minLength={3} maxLength={2000} rows={3} value={incidentForm.symptoms} onChange={(event) => setIncidentForm({ ...incidentForm, symptoms: event.target.value })} className={controlClass} /></label>
                   <label className={labelClass}>Sơ cứu / hướng xử lý<textarea required minLength={3} maxLength={2000} rows={3} value={incidentForm.treatment} onChange={(event) => setIncidentForm({ ...incidentForm, treatment: event.target.value })} className={controlClass} /></label>

@@ -18,7 +18,7 @@ const defaultContractTerms = (room, now = new Date()) => {
 };
 
 // Call inside a serializable transaction for both staff approval and automatic approval.
-const approveApplication = async (tx, { maDangKy, maPhong, ngayBatDau, ngayKetThuc, tongTien, autoApproved = false }) => {
+const approveApplication = async (tx, { maDangKy, maPhong, ngayBatDau, ngayKetThuc, tongTien, priorityPayment = false }) => {
     const application = await tx.dangKyKTX.findUnique({
         where: { maDangKy },
         include: { sinhVien: { select: { militaryRoomAssignments: { where: { status: 'ACTIVE', endsAt: { gt: new Date() } }, select: { id: true }, take: 1 } } } }
@@ -51,7 +51,7 @@ const approveApplication = async (tx, { maDangKy, maPhong, ngayBatDau, ngayKetTh
 
     const approvedAt = new Date();
     return tx.hopDong.create({
-        data: { maSinhVien: application.maSinhVien, maPhong, ngayBatDau, ngayKetThuc, tongTien, ngayTao: approvedAt, paymentDueAt: calculateContractDueAt(approvedAt, autoApproved, configuredHolidays()), paymentPolicy: autoApproved ? 'AUTO_PRIORITY' : 'STANDARD', trangThai: 'PENDING_PAYMENT' }
+        data: { maSinhVien: application.maSinhVien, maPhong, ngayBatDau, ngayKetThuc, tongTien, ngayTao: approvedAt, paymentDueAt: calculateContractDueAt(approvedAt, priorityPayment, configuredHolidays()), paymentPolicy: priorityPayment ? 'AUTO_PRIORITY' : 'STANDARD', trangThai: 'PENDING_PAYMENT' }
     });
 };
 
