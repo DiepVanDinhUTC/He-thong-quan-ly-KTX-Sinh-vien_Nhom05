@@ -1,0 +1,225 @@
+
+{
+  "faqs": [
+    {
+      "id": 1,
+      "category": "quyen_loi",
+      "questions": [
+        "Sinh viên nội trú có những quyền lợi gì?",
+        "Ở ký túc xá sinh viên được hưởng quyền lợi gì?",
+        "Quyền lợi của sinh viên nội trú"
+      ],
+      "answer": "Sinh viên nội trú được tôn trọng và đối xử bình đẳng; được sử dụng các trang thiết bị do KTX cung cấp phục vụ ăn, ở, học tập và sinh hoạt theo quy định. Sinh viên được tham gia các hoạt động văn hóa, tinh thần do Nhà trường tổ chức; được hỗ trợ đảm bảo an ninh, trật tự, an toàn và vệ sinh môi trường. Ngoài ra, sinh viên có quyền đóng góp ý kiến, kiến nghị với Ban Quản lý KTX và Nhà trường về những vấn đề liên quan đến quyền và lợi ích chính đáng của mình."
+    },
+    {
+      "id": 2,
+      "category": "nghia_vu",
+      "questions": [
+        "Sinh viên nội trú có những nghĩa vụ gì?",
+        "Trách nhiệm của sinh viên ở KTX là gì?",
+        "Ở ký túc xá cần thực hiện những nghĩa vụ nào?"
+      ],
+      "answer": "Sinh viên nội trú phải chấp hành pháp luật, quy định của Nhà trường và Ban Quản lý KTX; thực hiện đúng quy định về cư trú; giữ gìn an ninh trật tự, vệ sinh môi trường và tài sản chung; tham gia các hoạt động do Nhà trường hoặc KTX tổ chức; đóng đầy đủ các khoản phí theo quy định. Sinh viên cũng phải chịu trách nhiệm khắc phục và bồi thường nếu làm hư hỏng hoặc mất mát tài sản."
+    },
+    {
+      "id": 3,
+      "category": "doi_tuong",
+      "questions": [
+        "Những ai được đăng ký ở KTX?",
+        "Đối tượng nào được tiếp nhận vào nội trú?",
+        "Điều kiện để được ở ký túc xá là gì?"
+      ],
+      "answer": "Đối tượng tiếp nhận nội trú gồm sinh viên, học viên cao học, nghiên cứu sinh, lưu học sinh và sinh viên quốc tế của Trường Đại học Giao thông vận tải đang trong thời gian đào tạo chuẩn. Việc tiếp nhận còn phụ thuộc vào khả năng bố trí chỗ ở của KTX."
+    },
+    {
+      "id": 4,
+      "category": "uu_tien",
+      "questions": [
+        "Những đối tượng nào được ưu tiên khi đăng ký KTX?",
+        "Thứ tự ưu tiên xét duyệt vào ký túc xá như thế nào?",
+        "Sinh viên thuộc diện chính sách có được ưu tiên không?"
+      ],
+      "answer": "Khi số lượng sinh viên đăng ký vượt quá khả năng tiếp nhận, KTX ưu tiên theo thứ tự: 1. Anh hùng lực lượng vũ trang, anh hùng lao động, thương binh, bệnh binh, người hưởng chính sách như thương binh và sinh viên khuyết tật. 2. Con liệt sĩ, con thương binh, con bệnh binh và con của người hưởng chính sách. 3. Sinh viên có hộ khẩu thường trú tại vùng cao, vùng có điều kiện kinh tế - xã hội đặc biệt khó khăn. 4. Người có cha hoặc mẹ là người dân tộc thiểu số. 5. Sinh viên mồ côi cả cha và mẹ. 6. Sinh viên thuộc hộ nghèo, cận nghèo. 7. Sinh viên nữ. 8. Sinh viên tích cực tham gia các hoạt động do Nhà trường và các tổ chức liên quan tổ chức."
+    },
+    {
+      "id": 5,
+      "category": "thoi_gian",
+      "questions": [
+        "Ký túc xá mở cổng lúc mấy giờ?",
+        "Mấy giờ KTX đóng cổng?",
+        "Thời gian ra vào ký túc xá?"
+      ],
+      "answer": "Theo nội quy KTX, giờ mở cổng là 05h30 và giờ đóng cổng là 22h30. Sinh viên cần chủ động sắp xếp thời gian ra vào đúng quy định."
+    },
+    {
+      "id": 6,
+      "category": "thoi_gian",
+      "questions": [
+        "Mấy giờ phải tắt đèn trong phòng?",
+        "Sau 24 giờ có được bật đèn chung không?",
+        "Quy định về giờ nghỉ trong phòng ở?"
+      ],
+      "answer": "Sau 24h, sinh viên phải tắt đèn chung để đảm bảo sự nghỉ ngơi của các thành viên khác trong phòng. Nếu có nhu cầu học tập, sinh viên sử dụng đèn cá nhân."
+    },
+    {
+      "id": 7,
+      "category": "vang_mat",
+      "questions": [
+        "Nếu vắng mặt ở KTX nhiều ngày thì phải báo ai?",
+        "Vắng mặt 3 ngày có cần báo không?",
+        "Ở ngoài KTX trên 7 ngày cần làm gì?"
+      ],
+      "answer": "Nếu vắng mặt tại KTX từ 03 đến 07 ngày, sinh viên phải báo với trưởng phòng. Nếu vắng mặt trên 07 ngày, sinh viên phải báo với Ban Quản lý KTX thông qua cán bộ quản lý trực tiếp."
+    },
+    {
+      "id": 8,
+      "category": "cam",
+      "questions": [
+        "Những hành vi nào bị cấm trong KTX?",
+        "Sinh viên không được làm gì trong ký túc xá?",
+        "Có được đánh bạc hoặc sử dụng rượu bia trong KTX không?"
+      ],
+      "answer": "Sinh viên không được vi phạm pháp luật và nội quy KTX; tàng trữ hoặc sử dụng ma túy, chất kích thích, vũ khí, chất dễ cháy nổ, đồ uống có cồn; đánh bạc, gây gổ đánh nhau; tự ý chuyển phòng hoặc cho người khác vào ở; tiếp khách trong phòng; nuôi động vật; gây tiếng ồn; tự ý thay đổi, di chuyển trang thiết bị; viết vẽ lên tường hoặc làm mất vệ sinh môi trường. Các hành vi bị cấm khác được quy định tại Điều 7 của Quy chế công tác sinh viên nội trú."
+    },
+    {
+      "id": 9,
+      "category": "phong_o",
+      "questions": [
+        "Sinh viên phải giữ phòng ở như thế nào?",
+        "Quy định vệ sinh phòng ở?",
+        "Có phải phân công trực phòng không?"
+      ],
+      "answer": "Sinh viên phải sắp xếp phòng ở gọn gàng, sạch sẽ; thực hiện lịch trực phòng và sự phân công của trưởng phòng. Khi ra khỏi phòng cần kiểm tra an toàn điện, nước và khóa cửa cẩn thận."
+    },
+    {
+      "id": 10,
+      "category": "phong_o",
+      "questions": [
+        "Có được nấu ăn trong phòng KTX không?",
+        "Có được dùng bếp điện, bếp từ trong phòng không?",
+        "Quy định về nấu ăn trong ký túc xá?"
+      ],
+      "answer": "Sinh viên không được tự ý tổ chức nấu ăn trong phòng ở. Không được sử dụng bếp điện, bếp từ, nồi cơm điện, bếp ga, bếp cồn, than, củi hoặc các dụng cụ đun nấu trái quy định trong phòng, hành lang và khu vực công cộng. Chỉ được nấu ăn tại khu vực được thiết kế cho mục đích này và được Ban Quản lý KTX cho phép."
+    },
+    {
+      "id": 11,
+      "category": "an_ninh",
+      "questions": [
+        "Nếu phát hiện trộm cắp trong KTX thì phải làm gì?",
+        "Báo cho ai khi phát hiện người lạ hoặc hành vi vi phạm?",
+        "Số điện thoại báo cháy là bao nhiêu?"
+      ],
+      "answer": "Khi phát hiện hành vi vi phạm hoặc dấu hiệu trộm cắp, sinh viên cần báo ngay cho bộ phận Thường trực bảo vệ KTX hoặc Ban Quản lý KTX. Nếu xảy ra cháy nghiêm trọng, cần báo lực lượng phòng cháy chữa cháy chuyên nghiệp qua số điện thoại 114."
+    },
+    {
+      "id": 12,
+      "category": "pccc",
+      "questions": [
+        "Quy định phòng cháy chữa cháy trong KTX?",
+        "Có được mang chất dễ cháy nổ vào phòng không?",
+        "Khi xảy ra cháy trong KTX phải làm gì?"
+      ],
+      "answer": "Sinh viên phải chấp hành quy định phòng cháy chữa cháy, không tàng trữ chất dễ cháy nổ, không sử dụng thiết bị đun nấu trái phép và không báo cháy giả. Khi phát hiện cháy, cần bình tĩnh, thông báo ngay cho bộ phận thường trực bảo vệ KTX và phối hợp xử lý nếu đảm bảo an toàn. Trường hợp nghiêm trọng, gọi số 114."
+    },
+    {
+      "id": 13,
+      "category": "dien_nuoc",
+      "questions": [
+        "Sinh viên có phải đóng tiền điện nước không?",
+        "Quy định sử dụng điện nước trong KTX?",
+        "Không đóng tiền điện nước có bị ngắt dịch vụ không?"
+      ],
+      "answer": "Sinh viên phải thanh toán tiền điện, nước theo quy định của Nhà trường. Nếu quá thời hạn thu phí, KTX có thể tạm ngừng cung cấp dịch vụ. Sinh viên cần sử dụng điện, nước tiết kiệm và đảm bảo an toàn."
+    },
+    {
+      "id": 14,
+      "category": "tai_san",
+      "questions": [
+        "Nếu làm hỏng thiết bị trong phòng thì phải làm gì?",
+        "Có được tự sửa chữa hoặc di chuyển thiết bị KTX không?",
+        "Ai chịu trách nhiệm khi làm hỏng tài sản chung?"
+      ],
+      "answer": "Sinh viên không được tự ý tháo gỡ, thay thế, thay đổi kết cấu hoặc di chuyển trang thiết bị của KTX. Khi có sự cố, cần báo bộ phận chức năng của Ban Quản lý KTX để xử lý. Nếu làm hư hỏng hoặc mất mát tài sản, sinh viên phải chịu trách nhiệm khắc phục hậu quả và bồi thường theo quy định."
+    },
+    {
+      "id": 15,
+      "category": "dang_ky",
+      "questions": [
+        "Thủ tục đăng ký vào KTX như thế nào?",
+        "Làm sao để đăng ký ở ký túc xá?",
+        "Khi nhận phòng cần mang giấy tờ gì?"
+      ],
+      "answer": "Sinh viên đăng ký nội trú trực tuyến trên hệ thống bằng tài khoản do Nhà trường cấp. Ban Quản lý KTX xét duyệt theo tình hình thực tế. Nếu được duyệt, sinh viên đến nhận phòng và hoàn thiện hồ sơ theo hướng dẫn. Giấy tờ cần chuẩn bị gồm bản photocopy thẻ sinh viên (hoặc giấy báo nhập học đối với sinh viên năm nhất chưa có thẻ), CMND/CCCD và giấy chứng nhận thuộc diện ưu tiên nếu có."
+    },
+    {
+      "id": 16,
+      "category": "tra_phong",
+      "questions": [
+        "Thủ tục trả phòng KTX như thế nào?",
+        "Muốn chuyển ra khỏi KTX phải làm gì?",
+        "Không muốn ở KTX nữa thì cần thực hiện thủ tục gì?"
+      ],
+      "answer": "Sinh viên thực hiện thủ tục trả phòng trên hệ thống. Sau khi được Ban Quản lý KTX duyệt, sinh viên hoàn thiện hồ sơ tại văn phòng Ban Quản lý KTX, gồm đơn đề nghị chấm dứt hợp đồng nội trú theo mẫu. Sinh viên phải thanh toán tiền điện, nước, các khoản phí còn thiếu và chi phí tài sản hư hỏng nếu có; đồng thời bàn giao phòng và chìa khóa theo quy định."
+    },
+    {
+      "id": 17,
+      "category": "tra_phong",
+      "questions": [
+        "Sau khi trả phòng phải rời KTX trong bao lâu?",
+        "Được ở lại KTX bao lâu sau khi hoàn thành thủ tục trả phòng?",
+        "Thời hạn chuyển đồ sau khi trả phòng?"
+      ],
+      "answer": "Sau khi hoàn thành thủ tục trả phòng nội trú, sinh viên phải thu xếp tư trang cá nhân và rời khỏi KTX trong thời gian 03 ngày."
+    },
+    {
+      "id": 18,
+      "category": "phi",
+      "questions": [
+        "Phí nội trú được thu khi nào?",
+        "Một năm đóng tiền KTX mấy lần?",
+        "Các khoản phí khi ở ký túc xá?"
+      ],
+      "answer": "Phí nội trú được thu mỗi năm 02 lần theo thông báo của Ban Quản lý KTX. Kết thúc mỗi học kỳ, hệ thống sẽ tự động tạo khoản thu phí nội trú trong tài khoản sinh viên. Sinh viên phải đóng đầy đủ, đúng hạn phí nội trú, tiền điện, nước và các khoản phí khác theo quy định. Mức phí có thể được điều chỉnh theo từng năm học."
+    },
+    {
+      "id": 19,
+      "category": "hop_dong",
+      "questions": [
+        "Hợp đồng nội trú được ký mấy lần?",
+        "Đã trả phòng rồi muốn quay lại KTX thì sao?",
+        "Thời hạn hợp đồng nội trú?"
+      ],
+      "answer": "Hợp đồng nội trú được ký một lần trong quá trình sinh viên ở nội trú liên tục. Nếu sinh viên đã trả phòng và có nhu cầu quay lại KTX thì phải thực hiện lại thủ tục ký kết hợp đồng nội trú."
+    },
+    {
+      "id": 20,
+      "category": "hoat_dong",
+      "questions": [
+        "Sinh viên được tổ chức hoạt động ở KTX đến mấy giờ?",
+        "Hoạt động văn hóa thể thao được kết thúc lúc nào?",
+        "Có được tự tổ chức sự kiện trong KTX không?"
+      ],
+      "answer": "Các hoạt động hội họp, văn hóa, thể thao và giải trí tại KTX phải kết thúc muộn nhất vào 22h. Sinh viên có nhu cầu tổ chức hoạt động phải được Trưởng Ban Quản lý KTX đồng ý trước."
+    },
+    {
+      "id": 21,
+      "category": "y_te",
+      "questions": [
+        "KTX có hỗ trợ y tế không?",
+        "Khi bị ốm trong KTX cần liên hệ ai?",
+        "KTX có cán bộ y tế trực không?"
+      ],
+      "answer": "Trạm Y tế tại KTX có cán bộ y tế thường trực để thực hiện sơ cấp cứu ban đầu cho cán bộ, nhân viên và sinh viên Nhà trường. Khi phát hiện nguy cơ dịch bệnh, sinh viên cần báo ngay cho Trạm Y tế."
+    },
+    {
+      "id": 22,
+      "category": "xu_ly_vi_pham",
+      "questions": [
+        "Sinh viên vi phạm nội quy KTX bị xử lý thế nào?",
+        "Các hình thức kỷ luật trong KTX?",
+        "Làm hỏng tài sản KTX có phải bồi thường không?"
+      ],
+      "answer": "Tùy tính chất và mức độ vi phạm, sinh viên có thể bị khiển trách, cảnh cáo, không được ở KTX kỳ tiếp theo, chấm dứt hợp đồng nội trú và buộc ra khỏi KTX, chuyển Hội đồng kỷ luật Nhà trường hoặc cơ quan chức năng xử lý. Sinh viên còn có trách nhiệm bồi thường thiệt hại và khắc phục hậu quả do mình gây ra."
+    }
+  ]
+}
