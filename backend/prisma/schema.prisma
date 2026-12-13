@@ -352,6 +352,7 @@ model MonthlyInvoice {
   id          String   @id @default(uuid()) @db.VarChar(36)
   maSinhVien  String   @db.VarChar(20)
   maHopDong   String?
+  billingKey  String   @default("MONTHLY") @db.VarChar(36)
   militaryUtilityPeriodId String? @db.VarChar(36)
   periodStart DateTime @db.Date
   status      String   @default("UNPAID") @db.VarChar(16)
@@ -364,7 +365,7 @@ model MonthlyInvoice {
   militaryUtilityPeriod MilitaryUtilityPeriod? @relation(fields: [militaryUtilityPeriodId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   items    MonthlyInvoiceItem[]
 
-  @@unique([maHopDong, periodStart], map: "MONTHLY_INVOICE_contract_period_key")
+  @@unique([maHopDong, periodStart, billingKey], map: "MONTHLY_INVOICE_contract_period_billing_key")
   @@unique([militaryUtilityPeriodId, maSinhVien], map: "MONTHLY_INVOICE_military_period_student_key")
   @@index([maSinhVien, periodStart])
   @@map("MONTHLY_INVOICE")

@@ -249,7 +249,7 @@ const createGenerateMonthlyInvoices = ({ db = prisma, now = () => new Date() } =
                 const waterAmount = share(totalWater);
                 const wasGenerated = await runInvoiceTransaction(db, async (tx) => {
                     const invoice = await tx.monthlyInvoice.upsert({
-                        where: { maHopDong_periodStart: { maHopDong: contract.maHopDong, periodStart: period.start } },
+                        where: { maHopDong_periodStart_billingKey: { maHopDong: contract.maHopDong, periodStart: period.start, billingKey: 'MONTHLY' } },
                         create: { maSinhVien: contract.maSinhVien, maHopDong: contract.maHopDong, periodStart: period.start, totalAmount: 0 },
                         update: {}
                     });

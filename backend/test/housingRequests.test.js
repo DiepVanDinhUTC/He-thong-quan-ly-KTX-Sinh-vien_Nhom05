@@ -11,19 +11,26 @@ const response = () => ({
     json(body) { this.body = body; return this; }
 });
 
-const fixture = ({ requestType = 'TRANSFER', status = 'PENDING', full = false, sameRoom = false, missingTarget = false, contractStatus = 'ACTIVE', lostDecision = false, scope = [], targetMonthlyFee = 625000 } = {}) => {
+const fixture = ({ requestType = 'TRANSFER', status = 'PENDING', full = false, sameRoom = false, missingTarget = false, contractStatus = 'ACTIVE', lostDecision = false, failBilling = false, scope = [], targetMonthlyFee = 625000 } = {}) => {
     const source = { maPhong: 'A101', maToaNha: 'A1', soSinhVienHienTai: 3, soSinhVienToiDa: 4, phiNoiTruThang: 300000 };
     const target = { maPhong: 'B201', maToaNha: 'B2', soSinhVienHienTai: full ? 4 : 2, soSinhVienToiDa: 4, phiNoiTruThang: targetMonthlyFee };
     const state = {
         rooms: { A101: source, ...(missingTarget ? {} : { B201: target }) },
-        contract: { maHopDong: 'HD1', maPhong: 'A101', trangThai: contractStatus, ngayBatDau: new Date('2026-01-01'), ngayKetThuc: new Date('2026-11-01'), tongTien: 3000000 },
+        contract: { maHopDong: 'HD1', maSinhVien: 'SV1', maPhong: 'A101', trangThai: contractStatus, ngayBatDau: new Date('2026-01-01'), ngayKetThuc: new Date('2026-11-01'), tongTien: 3000000 },
         request: { id: 'REQ1', maSinhVien: 'SV1', maHopDong: 'HD1', maPhongMoi: sameRoom ? 'A101' : 'B201', requestType, status },
+        invoices: [],
         servicesCancelled: false
     };
     const calls = { transactions: 0, scope: 0 };
     const contractWithRoom = () => ({ ...state.contract, phong: { ...state.rooms[state.contract.maPhong] } });
     const requestWithContract = () => ({ ...state.request, hopDong: contractWithRoom() });
     const db = {
+        monthlyInvoice: { create: async ({ data }) => {
+            if (failBilling) throw Object.assign(new Error('Không thể lập hóa đơn chuyển phòng.'), { status: 409 });
+            const invoice = { id: `I${state.invoices.length}`, ...data };
+            state.invoices.push(invoice);
+            return invoice;
+        } },
         userBuildingAccess: { findMany: async () => { calls.scope += 1; return scope.map((maToaNha) => ({ maToaNha })); } },
         studentHousingRequest: {
             findMany: async (args) => { calls.list = args; return []; },
@@ -58,7 +65,7 @@ const fixture = ({ requestType = 'TRANSFER', status = 'PENDING', full = false, s
             catch (error) { Object.assign(state, snapshot); throw error; }
         }
     };
-    const controller = createHousingRequestController({ db });
+    const controller = createHousingRequestController({ db, now: () => new Date('2026-01-15T03:00:00Z') });
     const decide = async (role = 'ARCHIVIST', body = { status: 'APPROVED' }) => {
         const res = response();
         await controller.decideHousingRequest({ user: { id: 'staff1', role }, params: { id: 'REQ1' }, body }, res);
@@ -137,14 +144,17 @@ test('an archivist approves a transfer across buildings and updates occupancy an
     assert.ok(f.state.request.decidedAt instanceof Date);
     assert.equal(f.state.contract.maHopDong, 'HD1');
     assert.equal(f.state.contract.maPhong, 'B201');
-    assert.equal(f.state.contract.tongTien, 6250000);
+    assert.equal(f.state.contract.tongTien, 3000000);
+    assert.equal(f.state.invoices[0].totalAmount, 1250000);
+    assert.equal(f.state.invoices[0].items.create.type, 'ROOM_TRANSFER');
     assert.equal(f.state.contract.trangThai, 'ACTIVE');
     assert.equal(f.state.rooms.A101.soSinhVienHienTai, 2);
     assert.equal(f.state.rooms.B201.soSinhVienHienTai, 3);
     assert.equal(f.calls.scope, 0);
     assert.deepEqual(f.calls.transactionOptions, { isolationLevel: 'Serializable' });
     assert.equal(res.body.request.hopDong.phong.maPhong, 'B201');
-    assert.equal(res.body.request.hopDong.tongTien, 6250000);
+    assert.equal(res.body.request.hopDong.tongTien, 3000000);
+    assert.equal(res.body.transferCharge.amount, 1250000);
     assert.equal(res.body.request.hopDong.phong.phiNoiTruThang, 625000);
 });
 
@@ -156,22 +166,23 @@ test('approved transfers immediately use the latest destination rate for higher,
             f.state.rooms.B201.phiNoiTruThang = monthlyFee;
             const res = await f.decide(role);
             assert.equal(res.statusCode, 200);
-            assert.equal(f.state.contract.tongTien, monthlyFee * 10);
-            assert.equal(res.body.request.hopDong.tongTien, monthlyFee * 10);
+            assert.equal(f.state.contract.tongTien, 3000000);
+            assert.equal(f.state.invoices[0].totalAmount, monthlyFee * 2);
+            assert.equal(res.body.transferCharge.amount, monthlyFee * 2);
             assert.equal(f.state.contract.ngayBatDau.toISOString(), '2026-01-01T00:00:00.000Z');
             assert.equal(f.state.contract.ngayKetThuc.toISOString(), '2026-11-01T00:00:00.000Z');
         }
     }
 });
 
-test('a transfer within a semester recalculates the five-month fee using the new room rate', async () => {
+test('a transfer bills only the remaining collection period instead of the whole contract', async () => {
     const f = fixture();
     f.state.contract.ngayKetThuc = new Date('2026-06-01');
     f.state.contract.tongTien = 1500000;
     const res = await f.decide();
     assert.equal(res.statusCode, 200);
-    assert.equal(f.state.contract.tongTien, 3125000);
-    assert.equal(res.body.request.hopDong.tongTien, 3125000);
+    assert.equal(f.state.contract.tongTien, 1500000);
+    assert.equal(res.body.transferCharge.amount, 1250000);
 });
 
 test('invalid destination pricing rolls back approval without moving the student or changing rent', async () => {
@@ -181,6 +192,13 @@ test('invalid destination pricing rolls back approval without moving the student
         assert.equal((await f.decide()).statusCode, 409);
         assert.deepEqual(f.state, before);
     }
+});
+
+test('billing failure rolls back the approval, room counts, and contract', async () => {
+    const f = fixture({ failBilling: true });
+    const before = structuredClone(f.state);
+    assert.equal((await f.decide()).statusCode, 409);
+    assert.deepEqual(f.state, before);
 });
 
 test('an archivist rejects a transfer with feedback without changing the room or occupancy', async () => {

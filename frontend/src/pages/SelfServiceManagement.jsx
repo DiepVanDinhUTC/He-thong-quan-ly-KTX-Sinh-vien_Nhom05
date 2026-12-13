@@ -68,9 +68,9 @@ const SelfServiceManagement = ({ embedded = false, housingRequestType, housingOn
     if (!decision || busyId) return;
     setBusyId(decision.id); setError(''); setNotice('');
     try {
-      await housingApi.decideHousingRequest(decision.id, { status: decision.status, staffNote: note });
+      const response = await housingApi.decideHousingRequest(decision.id, { status: decision.status, staffNote: note });
       if (onHousingDecision) onHousingDecision();
-      setDecision(null); setNote(''); setNotice('Đã cập nhật yêu cầu lưu trú.'); await loadData('housing');
+      setDecision(null); setNote(''); setNotice(response.message || 'Đã cập nhật yêu cầu lưu trú.'); await loadData('housing');
     } catch (requestError) { setError(requestError.response?.data?.message || 'Không thể xử lý yêu cầu.'); }
     finally { setBusyId(''); }
   };

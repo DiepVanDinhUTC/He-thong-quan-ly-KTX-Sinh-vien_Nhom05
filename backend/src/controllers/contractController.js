@@ -54,6 +54,8 @@ exports.getContracts = async (req, res) => {
             ? undefined
             : { phong: { is: { maToaNha: { in: req.buildingScope } } } };
         const data = await prisma.hopDong.findMany({
+            // This flat list did not improve with joins in the read benchmark.
+            relationLoadStrategy: 'query',
             where,
             include: { sinhVien: true, phong: true },
             orderBy: { ngayTao: 'desc' }

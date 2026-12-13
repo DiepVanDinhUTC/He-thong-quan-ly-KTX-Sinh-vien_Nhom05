@@ -23,6 +23,7 @@ Trung vị ba lượt mỗi trường hợp sau khi bổ sung index. Hai chiến
 
 Danh sách hợp đồng không cải thiện rõ nên giữ chiến lược query riêng. Benchmark không đăng nhập bằng mật khẩu; phần middleware giả lập kết quả xác minh JWT và chỉ đo đọc tài khoản thật.
 
+Script đối chiếu nội dung phản hồi sau khi chuẩn hóa thứ tự các mảng, không in dữ liệu cá nhân. Kiểm thử nghiệp vụ riêng kiểm tra trạng thái, phân quyền và thứ tự ưu tiên. Log chỉ có số liệu: `performance-read-results.log` và `performance-auth-results.log`.
 
 ## Chạy và triển khai
 

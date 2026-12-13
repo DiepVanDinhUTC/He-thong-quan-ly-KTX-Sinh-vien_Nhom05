@@ -21,7 +21,10 @@ test('lập lại hóa đơn tháng giữ khoản đền bù, không tạo trùn
     let items = [{ invoiceId: 'I1', type: 'DAMAGE_COMPENSATION', amount: 50 }];
     const tx = {
         monthlyInvoice: {
-            upsert: async ({ where }) => invoices.get(where.maHopDong_periodStart.maHopDong),
+            upsert: async ({ where }) => {
+                assert.equal(where.maHopDong_periodStart_billingKey.billingKey, 'MONTHLY');
+                return invoices.get(where.maHopDong_periodStart_billingKey.maHopDong);
+            },
             update: async ({ where, data }) => Object.assign([...invoices.values()].find((invoice) => invoice.id === where.id), data)
         },
         monthlyInvoiceItem: {
