@@ -3,6 +3,8 @@ const prisma = require('../config/prisma');
 const { deriveStudentHousingStatus } = require('../services/studentHousingStatus');
 const { isPriorityStudent, sortByStudentPriority } = require('../services/studentPriority');
 const { TEMPORARY_RESIDENCE_STATUSES, temporaryResidenceTransitions } = require('../services/temporaryResidenceStatus');
+const { buildingRoomFilter, housingContractFilter, residentInBuildings } = require('../services/studentResidenceScope');
+const { militaryStayState } = require('../services/militaryStay');
 
 const editableFields = [
     'hoTen', 'ngaySinh', 'gioiTinh', 'lop', 'nienKhoa', 'khoa', 'cccd',

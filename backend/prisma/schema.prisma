@@ -189,6 +189,8 @@ model Phong {
   militaryUtilityPeriods  MilitaryUtilityPeriod[]
   militaryRoomAssignments MilitaryRoomAssignment[]
 
+  roomHousekeepingEvaluations RoomHousekeepingEvaluation[]
+
   @@index([maToaNha, tang])
 }
 
