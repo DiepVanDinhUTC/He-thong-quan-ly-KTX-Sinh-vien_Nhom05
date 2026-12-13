@@ -650,7 +650,7 @@ model SecurityAccessLog {
   @@map("SECURITY_ACCESS_LOG")
 }
 
-// Incident reports stay append-only so that conduct records have an audit trail.
+// Reports are immutable; a single reviewed decision is added without replacing evidence.
 model SecurityViolation {
   id           String   @id @default(uuid()) @db.VarChar(36)
   maToaNha     String   @db.VarChar(20)
@@ -663,6 +663,15 @@ model SecurityViolation {
   occurredAt   DateTime @default(now())
   recordedById String
   createdAt    DateTime @default(now())
+  status       String   @default("PENDING") @db.VarChar(20)
+  occurrence   Int?
+  sanction     String?  @db.VarChar(30)
+  decisionText String?  @db.VarChar(2000)
+  reviewedById String?
+  reviewedAt   DateTime?
+  banFrom      DateTime?
+  banUntil     DateTime?
+  requiresManualReview Boolean @default(false)
 
   toaNha     ToaNha   @relation(fields: [maToaNha], references: [maToaNha], onDelete: NoAction, onUpdate: NoAction)
   sinhVien   SinhVien @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
@@ -671,6 +680,7 @@ model SecurityViolation {
 
   @@index([maToaNha, occurredAt])
   @@index([maSinhVien, occurredAt])
+  @@index([maSinhVien, category, status])
   @@map("SECURITY_VIOLATION")
 }
 

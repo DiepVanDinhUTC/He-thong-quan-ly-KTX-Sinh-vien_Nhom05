@@ -1,4 +1,5 @@
 const prisma = require('../config/prisma');
+const { assertRenewalEligible } = require('../services/violationPolicy');
 const { createQldtMilitarySync } = require('../services/qldtMilitarySyncService');
 const { assignMilitaryStudentsToA1, selectA1MilitaryRooms } = require('../services/militaryRoomAssignmentService');
 const { occupancyRelations, presentRoomOccupancy } = require('../services/roomOccupancy');
@@ -95,7 +96,7 @@ exports.autoAssignRooms = async (req, res) => {
         return res.json({
             success: true,
             data,
-            message: `Đã tự xếp ${data.assigned} học viên mới vào khu phòng quân sự A1; ${data.alreadyAssigned} học viên đã có phòng hợp lệ.${data.unassignedCount ? ` Còn ${data.unassignedCount} học viên chưa có phòng do hết chỗ phù hợp.` : ''}`
+            message: `Đã tự xếp ${data.assigned} học viên mới vào khu phòng quân sự A1; ${data.alreadyAssigned} học viên đã có phòng hợp lệ.${data.unassignedCount ? ` Còn ${data.unassignedCount} học viên chưa có phòng, gồm ${data.restrictedCount || 0} học viên đang bị hạn chế lưu trú và ${data.unassignedCount - (data.restrictedCount || 0)} học viên chưa có chỗ phù hợp.` : ''}`
         });
     } catch (error) {
         return sendError(res, error, 'Không thể tự xếp phòng A1 cho học viên quân sự.');
@@ -124,6 +125,7 @@ exports.assignRoom = async (req, res) => {
             const period = current
                 ? { startsAt: current.startsAt, endsAt: current.endsAt, batchCode: current.batchCode }
                 : resolveMilitaryStayPeriod(req.body);
+            await assertRenewalEligible(tx, maSinhVien, period.startsAt, period.endsAt);
             if (current?.maPhong === maPhong) throw Object.assign(new Error('Học viên đã được xếp vào phòng này.'), { status: 409 });
             const occupants = await tx.militaryRoomAssignment.findMany({
                 where: { maPhong, status: 'ACTIVE', maSinhVien: { not: maSinhVien }, sinhVien: militaryStudentWhere },

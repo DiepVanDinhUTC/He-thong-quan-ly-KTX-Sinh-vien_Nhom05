@@ -31,7 +31,7 @@ const fixture = (t, options = {}) => {
         contracts: options.contractStatus ? [{ maHopDong: 'OLD', maSinhVien: 'SV1', trangThai: options.contractStatus }] : []
     };
     const tx = {
-        securityViolation: { count: async () => options.violationCount || 0 },
+        securityViolation: { findFirst: async ({ where }) => { assert.equal(where.status, 'CONFIRMED'); assert.deepEqual(where.sanction.in, ['NO_NEXT_TERM', 'TERMINATION']); return options.blocked ? { id: 'decision' } : null; } },
         sinhVien: { findFirst: async ({ where, select }) => {
             assert.equal(where.userId, 'user1');
             assert.equal(select.dienUuTien, true);
@@ -88,22 +88,22 @@ const fixture = (t, options = {}) => {
     return { state, register };
 };
 
-test('three violations block registration before an application or contract is created', async (t) => {
-    const f = fixture(t, { violationCount: 3 });
+test('a confirmed restrictive decision blocks registration before application creation', async (t) => {
+    const f = fixture(t, { blocked: true });
     const res = await f.register();
     assert.equal(res.statusCode, 409);
-    assert.match(res.body.message, /3 biên bản/);
+    assert.match(res.body.message, /quyết định xử lý vi phạm/);
     assert.equal(f.state.applications.length, 0);
     assert.equal(f.state.contracts.length, 0);
 });
 
-test('two violations do not prevent registration', async (t) => {
-    const f = fixture(t, { violationCount: 2 });
+test('reports without a restrictive decision do not prevent registration', async (t) => {
+    const f = fixture(t, { blocked: false });
     assert.equal((await f.register()).statusCode, 201);
 });
 
-test('a pending application cannot be approved after the student reaches the violation limit', async (t) => {
-    const f = fixture(t, { pending: true, violationCount: 3 });
+test('a pending application cannot be approved during a confirmed exclusion period', async (t) => {
+    const f = fixture(t, { pending: true, blocked: true });
     const res = response();
     await contracts.createContract({ body: { maDangKy: 'OLD', maPhong: 'A101', ngayBatDau: '2026-11-01', ngayKetThuc: '2027-04-01', tongTien: 1500000 } }, res);
     assert.equal(res.statusCode, 409);

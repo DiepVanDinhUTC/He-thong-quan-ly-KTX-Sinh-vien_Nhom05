@@ -51,7 +51,7 @@ router.patch(
 
 router.get(
     '/violations',
-    restrictTo(ROLES.SECURITY, ROLES.ARCHIVIST, ROLES.ADMIN),
+    restrictTo(ROLES.SECURITY, ROLES.ARCHIVIST, ROLES.BOARD_CHAIR, ROLES.BOARD_DEPUTY, ROLES.ADMIN),
     requirePermission('security:violation:read'),
     residentDirectoryScope,
     controller.listViolations
@@ -64,7 +64,10 @@ router.post(
     controller.createViolation
 );
 
-router.get('/violation-summary', restrictTo(ROLES.ARCHIVIST, ROLES.ADMIN), requirePermission('security:violation:read'), controller.violationSummary);
+router.get('/violation-rules', restrictTo(ROLES.SECURITY, ROLES.ARCHIVIST, ROLES.BOARD_CHAIR, ROLES.BOARD_DEPUTY, ROLES.ADMIN), requirePermission('security:violation:read'), controller.violationRules);
+router.patch('/violations/:id/decision', restrictTo(ROLES.BOARD_CHAIR, ROLES.ADMIN), requirePermission('security:violation:decide'), controller.decideViolation);
+
+router.get('/violation-summary', restrictTo(ROLES.ARCHIVIST, ROLES.BOARD_CHAIR, ROLES.BOARD_DEPUTY, ROLES.ADMIN), requirePermission('security:violation:read'), controller.violationSummary);
 
 router.get(
     '/health-records',

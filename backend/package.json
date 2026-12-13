@@ -27,6 +27,7 @@
     "db:performance-indexes": "node scripts/applyPerformanceIndexes.js",
     "db:validate": "prisma validate",
     "db:generate": "prisma generate",
+    "db:violation-policy": "prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261214000000_violation_decisions/migration.sql",
     "db:room-transfers": "prisma db execute --schema prisma/schema.prisma --file prisma/migrations/20261213000000_room_transfer_billing/migration.sql",
     "db:push": "prisma db push",
     "db:gdqp": "prisma db execute --schema prisma/schema.prisma --file prisma/sql/add-gdqp-allocation.sql",

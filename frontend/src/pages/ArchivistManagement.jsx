@@ -15,7 +15,7 @@ import ResidenceRegistrationManagement from './ResidenceRegistrationManagement';
 import SelfServiceManagement from './SelfServiceManagement';
 import TemporaryResidenceManagement from './TemporaryResidenceManagement';
 import { housingApi } from '../services/housingApi';
-import { securityMedicalApi } from '../services/securityMedicalApi';
+import DisciplineManagement from '../components/DisciplineManagement';
 import { currentHousingDate, housingPeriodEnd, defaultHousingAmount } from '../utils/housingBilling';
 
 const tabs = [
@@ -27,7 +27,6 @@ const tabs = [
   { id: 'discipline', label: 'Thông tin & kỷ luật', Icon: ShieldAlert },
 ];
 
-const formatDate = (value) => value ? new Date(value).toLocaleDateString('vi-VN') : '—';
 const localDate = currentHousingDate;
 
 const controlClass = 'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
@@ -184,43 +183,6 @@ const RoomAssignments = () => {
       {dialog.member.trangThaiHopDong === 'ACTIVE' && <p className="text-sm text-blue-800">Sinh viên đóng theo đơn giá loại phòng và CSVC phòng mới, từ tháng chuyển đến hết tháng 2 hoặc tháng 8 gần nhất (tính cả hai tháng), không quá thời hạn hợp đồng. Ví dụ: chuyển tháng 1/2026 thu 2 tháng. Không khấu trừ tiền phòng cũ; khoản thu được lập thành hóa đơn thanh toán.</p>}
       <div className="flex justify-end gap-2 border-t pt-4"><button type="button" disabled={saving} onClick={() => setDialog(null)} className={secondaryButton}>Hủy</button><button disabled={saving || !moveRoomId} className={primaryButton}>{saving ? 'Đang chuyển…' : 'Xác nhận chuyển'}</button></div>
     </form></div>}
-  </div>;
-};
-
-const DisciplineManagement = () => {
-  const [violations, setViolations] = useState([]);
-  const [summary, setSummary] = useState([]);
-  const [threshold, setThreshold] = useState(3);
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const [records, totals] = await Promise.all([securityMedicalApi.violations(), securityMedicalApi.violationSummary()]);
-      setViolations(records || []);
-      setSummary(totals.data || []);
-      setThreshold(totals.threshold);
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Không thể tải hồ sơ vi phạm của sinh viên.');
-    } finally { setLoading(false); }
-  }, []);
-  useEffect(() => { load(); }, [load]);
-  const normalized = (value) => (value || '').toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-  const matches = (name, id) => normalized(`${name || ''} ${id || ''}`).includes(normalized(search.trim()));
-  const filteredSummary = summary.filter((item) => matches(item.hoTen, item.maSinhVien));
-  const filteredViolations = violations.filter((item) => matches(item.sinhVien?.hoTen, item.maSinhVien));
-  return <div className="space-y-5">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-xl font-bold text-slate-900">Thông tin và kỷ luật sinh viên</h2><p className="mt-1 text-sm text-slate-500">Theo dõi biên bản do nhân viên trật tự trị an ghi nhận. Từ {threshold} lần vi phạm, sinh viên không đủ điều kiện đăng ký tiếp hợp đồng nội trú.</p></div><button type="button" onClick={load} disabled={loading} className={secondaryButton}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Làm mới</button></div>
-    <Notice error={error} />
-    <label className={labelClass}>Tìm sinh viên<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tên hoặc mã sinh viên" className={`${controlClass} max-w-md`} /></label>
-    <section className="overflow-hidden rounded-xl border bg-white shadow-sm"><div className="border-b p-5"><h3 className="font-semibold">Tổng số vi phạm theo sinh viên</h3><p className="mt-1 text-xs text-slate-500">Tính tất cả biên bản đã ghi nhận, không giới hạn 200 biên bản gần đây.</p></div>
-      {loading ? <p className="p-5 text-sm text-slate-500">Đang tải…</p> : filteredSummary.length ? <div className="divide-y">{filteredSummary.map((item) => <div key={item.maSinhVien} className="flex flex-wrap items-center justify-between gap-2 p-4"><div><p className="font-semibold">{item.hoTen || 'Sinh viên'} · {item.maSinhVien}</p><p className="text-sm text-slate-500">{item.count} lần vi phạm</p></div><span className={`rounded-full px-3 py-1 text-xs font-semibold ${item.count >= threshold ? 'bg-red-100 text-red-800' : 'bg-blue-50 text-blue-800'}`}>{item.count >= threshold ? 'Không đủ điều kiện đăng ký tiếp' : 'Chưa đạt ngưỡng'}</span></div>)}</div> : <p className="p-5 text-sm text-slate-500">Không có sinh viên phù hợp.</p>}
-    </section>
-    <section className="overflow-hidden rounded-xl border bg-white shadow-sm"><div className="border-b p-5"><h3 className="font-semibold">Biên bản vi phạm gần đây</h3><p className="mt-1 text-xs text-slate-500">Tối đa 200 biên bản mới nhất trong toàn KTX</p></div>
-      {filteredViolations.length ? <div className="divide-y">{filteredViolations.map((record) => <article key={record.id} className="p-4"><p className="font-semibold">{record.sinhVien?.hoTen || 'Sinh viên'} · {record.maSinhVien}</p><p className="mt-1 text-xs text-slate-500">{record.toaNha?.tenToaNha || 'KTX'} · phòng {record.phong?.soPhong || '—'} · {formatDate(record.occurredAt)} · {record.recordedBy?.nhanVien?.hoTen || record.recordedBy?.username || '—'}</p><p className="mt-2 whitespace-pre-wrap text-sm">{record.description}</p>{record.actionTaken && <p className="mt-2 whitespace-pre-wrap text-sm text-blue-800">Biện pháp: {record.actionTaken}</p>}</article>)}</div> : <p className="p-5 text-sm text-slate-500">Không có biên bản phù hợp.</p>}
-    </section>
   </div>;
 };
 

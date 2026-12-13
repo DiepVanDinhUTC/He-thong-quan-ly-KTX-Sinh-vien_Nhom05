@@ -61,6 +61,7 @@ test('automatic placement handles the full 32-room A1 inventory and respects gen
     const created = [];
     const tx = {
         sinhVien: { findMany: async () => students },
+        securityViolation: { findFirst: async () => null },
         militaryRoomAssignment: { findMany: async () => [], create: async ({ data }) => { created.push(data); return data; } },
         phong: { findMany: async () => rooms, updateMany: async () => ({ count: 1 }) }
     };
@@ -72,4 +73,10 @@ test('automatic placement handles the full 32-room A1 inventory and respects gen
         assert.ok(residents.length <= room.soSinhVienToiDa);
         assert.ok(new Set(residents.map((item) => students.find((student) => student.maSV === item.maSinhVien).gioiTinh)).size <= 1);
     }
+    created.length = 0;
+    tx.securityViolation.findFirst = async ({ where }) => where.maSinhVien === 'SV0' ? { id: 'exclusion' } : null;
+    const restricted = await assignMilitaryStudentsToA1({ db: { $transaction: async (fn) => fn(tx) }, assignedById: 'officer' });
+    assert.equal(restricted.assigned, 49);
+    assert.equal(restricted.restrictedCount, 1);
+    assert.equal(created.some((item) => item.maSinhVien === 'SV0'), false);
 });

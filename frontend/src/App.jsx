@@ -35,6 +35,7 @@ const MedicalHome = lazy(() => import('./pages/MedicalHome'));
 const MeterReadingManagement = lazy(() => import('./pages/MeterReadingManagement'));
 const StaffAccountManagement = lazy(() => import('./pages/StaffAccountManagement'));
 const MilitaryManagement = lazy(() => import('./pages/MilitaryManagement'));
+const DisciplineReview = lazy(() => import('./pages/DisciplineReview'));
 const ArchivistManagement = lazy(() => import('./pages/ArchivistManagement'));
 import RequireRole from './components/RequireRole';
 import AdminTestSwitcher from './components/AdminTestSwitcher';
@@ -55,6 +56,7 @@ function App() {
       <Route path="/" element={<RequireRole allowedRoles={rolePermissions['/']}><DashboardOverview key={`${role}:${user?.id}`} /></RequireRole>} />
       <Route path="/facilities" element={<RequireRole allowedRoles={rolePermissions['/facilities']}><FacilitiesHome /></RequireRole>} />
       <Route path="/students" element={<RequireRole allowedRoles={rolePermissions['/students']}><StudentManagement /></RequireRole>} />
+      <Route path="/discipline" element={<RequireRole allowedRoles={rolePermissions['/discipline']}><DisciplineReview /></RequireRole>} />
       <Route path="/staff-accounts" element={<RequireRole allowedRoles={rolePermissions['/staff-accounts']}><StaffAccountManagement /></RequireRole>} />
       <Route path="/rooms" element={<RequireRole allowedRoles={rolePermissions['/rooms']}><RoomManagement /></RequireRole>} />
       <Route path="/buildings" element={<RequireRole allowedRoles={rolePermissions['/buildings']}><BuildingManagement /></RequireRole>} />

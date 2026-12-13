@@ -161,6 +161,7 @@ test('SIS reruns cannot reassign a completed student; officers may explicitly se
     const room = { maPhong: 'QS103', maToaNha: 'A1', soPhong: '103', tang: 1, soSinhVienToiDa: 4, soSinhVienHienTai: 0, hopDongs: [], militaryRoomAssignments: [] };
     const tx = {
         sinhVien: { findMany: async () => [{ maSV: 'SV1', gioiTinh: true, militaryRoomAssignments: [stay({ status: 'ENDED' })] }] },
+        securityViolation: { findFirst: async () => null },
         militaryRoomAssignment: { findMany: async () => [], create: async ({ data }) => { created.push(data); return data; } },
         phong: { findMany: async () => [room], updateMany: async () => ({ count: 1 }) }
     };

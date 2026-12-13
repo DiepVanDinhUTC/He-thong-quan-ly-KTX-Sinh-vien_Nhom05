@@ -105,3 +105,11 @@ test('security has global resident and violation scope; archivists read but cann
     assert.equal((await checkGate(gate(securityMedical, '/violations', 'post'), 'ARCHIVIST')).allowed, false);
     assert.equal((await checkGate(gate(securityMedical, '/violation-summary'), 'ARCHIVIST')).allowed, true);
 });
+
+test('only the board chair and admin can issue violation decisions', async () => {
+    for (const role of ROLES.KNOWN_ROLES) {
+        const expected = ['BOARD_CHAIR', 'ADMIN'].includes(role);
+        assert.equal((await checkGate(gate(securityMedical, '/violations/:id/decision', 'patch'), role)).allowed, expected, role);
+        assert.equal(ROLES.hasPermission(role, 'security:violation:decide'), expected, role);
+    }
+});

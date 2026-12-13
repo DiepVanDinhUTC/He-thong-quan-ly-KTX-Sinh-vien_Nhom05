@@ -25,7 +25,7 @@ const approveApplication = async (tx, { maDangKy, maPhong, ngayBatDau, ngayKetTh
     });
     if (!application) throw reject(404, 'Không tìm thấy đơn đăng ký KTX.');
     if (application.trangThai !== 'PENDING') throw reject(409, 'Đơn đăng ký không còn ở trạng thái chờ duyệt.');
-    await assertRenewalEligible(tx, application.maSinhVien);
+    await assertRenewalEligible(tx, application.maSinhVien, ngayBatDau, ngayKetThuc);
     if (application.sinhVien?.militaryRoomAssignments?.length) throw reject(409, 'Sinh viên đã được phân phòng quân sự và không thể giữ thêm chỗ nội trú.');
 
     const room = await tx.phong.findUnique({ where: { maPhong } });

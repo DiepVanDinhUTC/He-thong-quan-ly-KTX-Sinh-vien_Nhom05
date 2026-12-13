@@ -33,7 +33,7 @@ const SecurityHome = () => {
         <ol className="mt-4 list-decimal space-y-3 pl-5 text-sm leading-6 text-slate-600">
           <li>Khi khách đến, ghi thông tin khách, tòa nhà, mục đích và thời điểm vào trong mục Quản lý khách.</li>
           <li>Khi khách rời KTX, mở sổ khách và chọn Ghi nhận khách ra để hoàn tất lượt thăm.</li>
-          <li>Khi xảy ra vi phạm, chọn sinh viên liên quan và ghi rõ diễn biến, thời điểm, mức độ cùng biện pháp đã thực hiện.</li>
+          <li>Khi xảy ra vi phạm, chọn sinh viên liên quan và chọn hành vi trong 11 nhóm theo QĐ 2506, ghi diễn biến, chứng cứ, thời điểm và biện pháp ban đầu rồi gửi lãnh đạo xem xét.</li>
         </ol>
       </div>
       <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-6">

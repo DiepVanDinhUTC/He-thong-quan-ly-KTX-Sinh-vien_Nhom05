@@ -1,7 +1,9 @@
 const prisma = require('../config/prisma');
-const { VIOLATION_LIMIT } = require('../services/violationPolicy');
+const { RULES, SANCTIONS, recommendation, restrictionWhere } = require('../services/violationPolicy');
+const { decideViolation } = require('../services/violationDecision');
+const { migrationMessage, isMissingViolationSchema, legacyViolationSelect, presentLegacyViolation } = require('../services/violationSchema');
 const { currentMilitaryStayWhere } = require('../services/militaryStay');
-const VIOLATION_CATEGORIES = new Set(['NOISE', 'CURFEW', 'GUEST_POLICY', 'SMOKING', 'DAMAGE', 'OTHER']);
+const VIOLATION_CATEGORIES = new Set(RULES.map((rule) => rule.code));
 const MEDICAL_INCIDENT_TYPES = new Set(['ILLNESS', 'INJURY', 'EMERGENCY', 'MEDICATION', 'OTHER']);
 
 const activePlacementWhere = (buildingScope) => ({
@@ -217,16 +219,37 @@ exports.checkoutAccessLog = async (req, res) => {
     }
 };
 
+exports.violationRules = (_req, res) => res.json({ success: true, data: { rules: RULES, sanctions: SANCTIONS } });
+
 exports.listViolations = async (req, res) => {
     try {
+        const status = req.query?.status;
+        if (status && !['PENDING', 'LEGACY_REVIEW', 'CONFIRMED', 'REJECTED'].includes(status)) return res.status(400).json({ success: false, message: 'Trạng thái không hợp lệ.' });
         const records = await prisma.securityViolation.findMany({
-            where: scopeWhere(req.buildingScope),
-            include: recordIncludes,
-            orderBy: { occurredAt: 'desc' },
-            take: 200
+            where: { ...scopeWhere(req.buildingScope), ...(status ? { status } : {}) },
+            include: recordIncludes, orderBy: [{ occurredAt: status === 'PENDING' ? 'asc' : 'desc' }, { createdAt: 'asc' }, { id: 'asc' }], take: 200
         });
-        return res.status(200).json({ success: true, data: records });
+        const counts = await prisma.securityViolation.groupBy({ by: ['maSinhVien', 'category'], where: { status: 'CONFIRMED', maSinhVien: { in: records.map((item) => item.maSinhVien) } }, _count: { _all: true } });
+        const data = records.map((record) => {
+            const advice = recommendation(record.category, record.occurrence || ((counts.find((c) => c.maSinhVien === record.maSinhVien && c.category === record.category)?._count._all || 0) + 1));
+            if (record.requiresManualReview) Object.assign(advice, { manual: true, sanction: null, text: 'Báo cáo bổ sung sau khi đã có quyết định cho sự việc xảy ra sau. Trưởng Ban phải đối chiếu trình tự, số lần thực tế và ghi căn cứ xử lý riêng.' });
+            return { ...record, recommendation: advice };
+        });
+        return res.status(200).json({ success: true, data });
     } catch (error) {
+        if (isMissingViolationSchema(error)) {
+            try {
+                const status = req.query?.status;
+                const records = status && ['CONFIRMED', 'REJECTED'].includes(status) ? [] : await prisma.securityViolation.findMany({
+                    where: scopeWhere(req.buildingScope),
+                    select: { ...legacyViolationSelect, ...recordIncludes },
+                    orderBy: [{ occurredAt: status === 'PENDING' ? 'asc' : 'desc' }, { createdAt: 'asc' }, { id: 'asc' }], take: 200
+                });
+                return res.status(200).json({ success: true, data: records.map(presentLegacyViolation), migrationRequired: true, message: migrationMessage });
+            } catch (legacyError) {
+                console.error(`[securityMedical.listLegacyViolations] ${legacyError.code || 'ERROR'}: ${legacyError.message}`);
+            }
+        }
         console.error(`[securityMedical.listViolations] ${error.code || 'ERROR'}: ${error.message}`);
         return res.status(500).json({ success: false, message: 'Không thể tải biên bản vi phạm.' });
     }
@@ -234,12 +257,27 @@ exports.listViolations = async (req, res) => {
 
 exports.violationSummary = async (_req, res) => {
     try {
-        const counts = await prisma.securityViolation.groupBy({ by: ['maSinhVien'], _count: { _all: true } });
+        const counts = await prisma.securityViolation.groupBy({ by: ['maSinhVien', 'status'], _count: { _all: true } });
+        const restrictions = await prisma.securityViolation.findMany({ where: restrictionWhere(undefined), select: { maSinhVien: true } });
+        const blocked = new Set(restrictions.map((item) => item.maSinhVien));
         const students = await prisma.sinhVien.findMany({ where: { maSV: { in: counts.map((item) => item.maSinhVien) } }, select: { maSV: true, hoTen: true } });
-        const names = new Map(students.map((student) => [student.maSV, student.hoTen]));
-        const data = counts.map((item) => ({ maSinhVien: item.maSinhVien, hoTen: names.get(item.maSinhVien), count: item._count._all })).sort((a, b) => b.count - a.count);
-        return res.status(200).json({ success: true, data, threshold: VIOLATION_LIMIT });
+        const data = students.map((student) => ({ maSinhVien: student.maSV, hoTen: student.hoTen,
+            count: counts.filter((item) => item.maSinhVien === student.maSV && item.status === 'CONFIRMED').reduce((sum, item) => sum + item._count._all, 0),
+            pending: counts.filter((item) => item.maSinhVien === student.maSV && ['PENDING', 'LEGACY_REVIEW'].includes(item.status)).reduce((sum, item) => sum + item._count._all, 0),
+            blocked: blocked.has(student.maSV) }));
+        return res.status(200).json({ success: true, data });
     } catch (error) {
+        if (isMissingViolationSchema(error)) {
+            try {
+                const counts = await prisma.securityViolation.groupBy({ by: ['maSinhVien'], _count: { _all: true } });
+                const students = await prisma.sinhVien.findMany({ where: { maSV: { in: counts.map((item) => item.maSinhVien) } }, select: { maSV: true, hoTen: true } });
+                const data = students.map((student) => ({ maSinhVien: student.maSV, hoTen: student.hoTen, count: 0,
+                    pending: counts.find((item) => item.maSinhVien === student.maSV)?._count._all || 0, blocked: false, migrationRequired: true }));
+                return res.status(200).json({ success: true, data, migrationRequired: true, message: migrationMessage });
+            } catch (legacyError) {
+                console.error(`[securityMedical.legacyViolationSummary] ${legacyError.code || 'ERROR'}: ${legacyError.message}`);
+            }
+        }
         console.error(`[securityMedical.violationSummary] ${error.code || 'ERROR'}: ${error.message}`);
         return res.status(500).json({ success: false, message: 'Không thể tải thống kê vi phạm.' });
     }
@@ -249,38 +287,37 @@ exports.createViolation = async (req, res) => {
     const body = req.body || {};
     const maSinhVien = text(body.maSinhVien, 20);
     const category = text(body.category, 40);
-    const severity = text(body.severity, 12) || 'LOW';
     const description = text(body.description, 2000);
     const occurredAt = eventDate(body.occurredAt);
-    if (!maSinhVien || !category || !description || !occurredAt) {
-        return res.status(400).json({ success: false, message: 'Vui lòng chọn sinh viên, nhóm vi phạm, mô tả và thời điểm hợp lệ.' });
+    if (!maSinhVien || !VIOLATION_CATEGORIES.has(category) || description.length < 5 || !body.occurredAt || !occurredAt || occurredAt > new Date()) {
+        return res.status(400).json({ success: false, message: 'Chọn sinh viên, hành vi theo quy chế, mô tả ít nhất 5 ký tự và thời điểm xảy ra không ở tương lai.' });
     }
-    if (!VIOLATION_CATEGORIES.has(category)) return res.status(400).json({ success: false, message: 'Nhóm vi phạm không hợp lệ.' });
-    if (!['LOW', 'MEDIUM', 'HIGH'].includes(severity)) {
-        return res.status(400).json({ success: false, message: 'Mức độ vi phạm không hợp lệ.' });
-    }
-
     try {
         const placement = await findPlacement(maSinhVien, req.buildingScope);
-        if (!placement) return res.status(400).json({ success: false, message: 'Sinh viên không có hợp đồng lưu trú hiệu lực trong phạm vi được phân công.' });
-        const record = await prisma.securityViolation.create({
-            data: {
-                maToaNha: placement.phong.maToaNha,
-                maSinhVien,
-                maPhong: placement.maPhong,
-                category,
-                severity,
-                description,
-                actionTaken: optionalText(body.actionTaken, 1000),
-                occurredAt,
-                recordedById: req.user.id
-            },
-            include: recordIncludes
-        });
-        return res.status(201).json({ success: true, message: 'Đã ghi nhận biên bản vi phạm nội quy.', data: record });
+        if (!placement) return res.status(400).json({ success: false, message: 'Sinh viên không có chỗ lưu trú hiệu lực trong phạm vi được phân công.' });
+        const record = await prisma.$transaction(async (tx) => {
+            // Late reports must not silently change occurrence numbers of finalized decisions.
+            const later = await tx.securityViolation.findFirst({ where: { maSinhVien, category, status: 'CONFIRMED', occurredAt: { gt: occurredAt } } });
+            return tx.securityViolation.create({ data: {
+                maToaNha: placement.phong.maToaNha, maSinhVien, maPhong: placement.maPhong,
+                category, description, actionTaken: optionalText(body.actionTaken, 1000), occurredAt,
+                status: 'PENDING', requiresManualReview: Boolean(later), recordedById: req.user.id
+            }, include: recordIncludes });
+        }, { isolationLevel: 'Serializable' });
+        return res.status(201).json({ success: true, message: 'Đã gửi biên bản đến lãnh đạo xem xét. Chưa áp dụng kỷ luật.', data: record });
     } catch (error) {
-        console.error(`[securityMedical.createViolation] ${error.code || 'ERROR'}: ${error.message}`);
-        return res.status(500).json({ success: false, message: 'Không thể lưu biên bản vi phạm.' });
+        if (isMissingViolationSchema(error)) return res.status(503).json({ success: false, migrationRequired: true, message: migrationMessage });
+        return res.status(error.status || (error.code === 'P2034' ? 409 : 500)).json({ success: false, message: error.status ? error.message : error.code === 'P2034' ? 'Hồ sơ vừa thay đổi, vui lòng thử lại.' : 'Không thể lưu biên bản vi phạm.' });
+    }
+};
+
+exports.decideViolation = async (req, res) => {
+    try {
+        const data = await prisma.$transaction((tx) => decideViolation(tx, req.params.id, req.user.id, req.body || {}), { isolationLevel: 'Serializable' });
+        return res.json({ success: true, data, message: 'Đã lưu quyết định xử lý.' });
+    } catch (error) {
+        if (isMissingViolationSchema(error)) return res.status(503).json({ success: false, migrationRequired: true, message: migrationMessage });
+        return res.status(error.status || (error.code === 'P2034' ? 409 : 500)).json({ success: false, message: error.status ? error.message : error.code === 'P2034' ? 'Hồ sơ vừa thay đổi, hãy tải lại và xem xét lại quyết định.' : 'Không thể lưu quyết định xử lý.' });
     }
 };
 
