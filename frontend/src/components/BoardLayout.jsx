@@ -16,6 +16,7 @@ const menuItems = [
   { to: '/rooms', label: 'Quản lý phòng & CSVC', Icon: DoorOpen },
   { to: '/contracts', label: 'Đăng ký & hợp đồng', Icon: FileText },
   ...financialSections,
+  { to: '/discipline', label: 'Xử lý vi phạm', Icon: Shield },
   { to: '/tickets', label: 'Yêu cầu sửa chữa', Icon: Wrench },
   { to: '/self-service', label: 'Yêu cầu lưu trú', Icon: ClipboardList },
 ];

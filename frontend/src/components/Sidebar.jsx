@@ -36,6 +36,7 @@ const Sidebar = ({ additionalMenuItems = [] }) => {
     { id: 'home', path: homeForRole(role), label: 'Trang chủ', icon: Home, roles: ['ACCOUNTANT', 'TREASURER', 'ARCHIVIST', 'FACILITIES_MANAGER', 'BUILDING_MANAGER', 'MILITARY_OFFICER'] },
     { id: 'dashboard', path: '/', label: 'Thống kê Phòng Chăm sóc người học', icon: LayoutDashboard, roles: rolePermissions['/'] },
     { id: 'students', path: '/students', label: 'Quản lý Sinh viên', icon: Users, roles: ['BOARD_CHAIR', 'BOARD_DEPUTY', 'ARCHIVIST', 'BUILDING_MANAGER', 'MEDICAL_OFFICER', 'ADMIN'] },
+    { id: 'discipline', path: '/discipline', label: 'Xử lý vi phạm', icon: ShieldCheck, roles: rolePermissions['/discipline'] },
     { id: 'staff-accounts', path: '/staff-accounts', label: 'Quản lý tài khoản nhân viên', icon: UserCog, roles: ['BOARD_CHAIR', 'BOARD_DEPUTY'] },
     { id: 'rooms', path: '/rooms', label: 'Quản lý Phòng & CSVC', icon: DoorOpen, roles: rolePermissions['/rooms'] },
     { id: 'buildings', path: '/buildings', label: 'Danh mục Tòa nhà', icon: Building2, roles: ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'] },

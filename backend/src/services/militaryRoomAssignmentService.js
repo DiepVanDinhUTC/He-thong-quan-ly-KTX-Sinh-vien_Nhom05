@@ -87,6 +87,7 @@ const balanceEmptyRoomsByGender = ({ targetRooms, roomById, pendingStudents }) =
 };
 
 const createError = (message, status = 409) => Object.assign(new Error(message), { status });
+const { assertRenewalEligible } = require('./violationPolicy');
 
 const assignMilitaryStudentsToA1 = async ({ db = prisma, assignedById, startsAt, batchCode, studentIds, now = new Date() }) => {
     if (!assignedById) throw createError('Thiếu tài khoản cán bộ thực hiện xếp phòng.', 400);
@@ -194,10 +195,24 @@ const assignMilitaryStudentsToA1 = async ({ db = prisma, assignedById, startsAt,
         const pendingStudents = students.filter((student) => !alreadyAssigned.has(student.maSV)
             && (reassignedPeriods.has(student.maSV) || !student.militaryRoomAssignments.length || (explicitPeriod
                 && student.militaryRoomAssignments.every((item) => new Date(item.endsAt) <= period.startsAt))));
-        balanceEmptyRoomsByGender({ targetRooms, roomById, pendingStudents });
         const unassignedStudents = [];
-        let assigned = 0;
+        const eligibleStudents = [];
+        let restrictedCount = 0;
         for (const student of pendingStudents) {
+            const stay = reassignedPeriods.get(student.maSV) || period;
+            try {
+                await assertRenewalEligible(tx, student.maSV, stay.startsAt, stay.endsAt);
+            } catch (error) {
+                if (error.status !== 409) throw error;
+                unassignedStudents.push({ ...student, reason: error.message });
+                restrictedCount += 1;
+                continue;
+            }
+            eligibleStudents.push(student);
+        }
+        balanceEmptyRoomsByGender({ targetRooms, roomById, pendingStudents: eligibleStudents });
+        let assigned = 0;
+        for (const student of eligibleStudents) {
             const candidates = targetRooms
                 .map((room) => roomById.get(room.maPhong))
                 .filter((room) => room.eligible
@@ -243,6 +258,7 @@ const assignMilitaryStudentsToA1 = async ({ db = prisma, assignedById, startsAt,
             assigned,
             alreadyAssigned: studentIds ? validAssignments.filter((assignment) => studentIds.includes(assignment.maSinhVien)).length : validAssignments.length,
             unassignedCount: unassignedStudents.length,
+            restrictedCount,
             completedCount: students.length - pendingStudents.length - students.filter((student) => alreadyAssigned.has(student.maSV)).length,
             period,
             unassignedByGender: {

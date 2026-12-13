@@ -23,7 +23,6 @@ exports.createApplication = async (req, res) => {
                 where: { userId: req.user.id }, select: { maSV: true, dienUuTien: true, militaryRoomAssignments: { where: { status: 'ACTIVE', endsAt: { gt: new Date() } }, select: { id: true }, take: 1 } }
             });
             if (!student) throw Object.assign(new Error('Tài khoản chưa liên kết hồ sơ sinh viên.'), { status: 404 });
-            await assertRenewalEligible(tx, student.maSV);
             if (student.militaryRoomAssignments?.length) throw Object.assign(new Error('Bạn đã được phân phòng quân sự và không thể đăng ký giữ thêm chỗ nội trú.'), { status: 409 });
             const requestedRoom = await tx.phong.findUnique({ where: { maPhong: maPhongYeuCau } });
             if (!requestedRoom) {
@@ -31,6 +30,8 @@ exports.createApplication = async (req, res) => {
                 error.status = 404;
                 throw error;
             }
+            const terms = defaultContractTerms(requestedRoom);
+            await assertRenewalEligible(tx, student.maSV, terms.ngayBatDau, terms.ngayKetThuc);
             if (requestedRoom.loaiPhong !== loaiPhongYeuCau) {
                 const error = new Error('Loại phòng không khớp với phòng đã chọn.');
                 error.status = 400;

@@ -6,6 +6,7 @@ import { AlertCircle, ArrowDownToLine, Building2, ClipboardList, Clock3, HeartPu
 import FacilitiesLayout from '../components/FacilitiesLayout';
 import MedicalLayout, { MedicalPanel, MedicalStat } from '../components/MedicalLayout';
 import SecurityLayout from '../components/SecurityLayout';
+import ViolationDetails from '../components/ViolationDetails';
 import { securityMedicalApi } from '../services/securityMedicalApi';
 
 const facilityControlClass = 'mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100';
@@ -62,12 +63,13 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
   const [residents, setResidents] = useState([]);
   const [accessLogs, setAccessLogs] = useState([]);
   const [violations, setViolations] = useState([]);
+  const [violationRules, setViolationRules] = useState([]);
   const [healthRecords, setHealthRecords] = useState([]);
   const [medicalIncidents, setMedicalIncidents] = useState([]);
   const [selectedHealthResident, setSelectedHealthResident] = useState('');
   const [healthForm, setHealthForm] = useState(emptyHealthRecord);
   const [accessForm, setAccessForm] = useState({ visitorName: '', visitorPhone: '', visitorType: 'GUEST', vehiclePlate: '', maToaNha: '', maSinhVien: '', purpose: '', note: '', checkedInAt: localDateTime() });
-  const [violationForm, setViolationForm] = useState({ maSinhVien: '', category: 'NOISE', severity: 'LOW', description: '', actionTaken: '', occurredAt: localDateTime() });
+  const [violationForm, setViolationForm] = useState({ maSinhVien: '', category: 'GUEST_POLICY', description: '', actionTaken: '', occurredAt: localDateTime() });
   const [incidentForm, setIncidentForm] = useState({ maSinhVien: '', incidentType: 'ILLNESS', symptoms: '', treatment: '', medicationName: '', medicationDose: '', medicationQuantity: '', followUp: '', occurredAt: localDateTime() });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -78,23 +80,27 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
     setLoading(true);
     setError('');
     try {
-      const requests = [securityMedicalApi.residents()];
-      if (loadAccessLogs) requests.push(securityMedicalApi.accessLogs());
-      if (loadViolations) requests.push(securityMedicalApi.violations());
-      if (canMedical) requests.push(securityMedicalApi.healthRecords(), securityMedicalApi.medicalIncidents());
-      const results = await Promise.all(requests);
-      const directory = results[0] || { buildings: [], residents: [] };
-      setBuildings(directory.buildings || []);
-      setResidents(directory.residents || []);
-      let resultIndex = 1;
-      if (loadAccessLogs) setAccessLogs(results[resultIndex++] || []);
-      if (loadViolations) setViolations(results[resultIndex++] || []);
-      if (canMedical) {
-        const records = results[resultIndex++] || [];
-        setHealthRecords(records);
-        setMedicalIncidents(results[resultIndex++] || []);
-        setSelectedHealthResident((current) => current || directory.residents?.[0]?.maSV || '');
-      }
+      const requests = [{ promise: securityMedicalApi.residents(), apply: (directory) => {
+        setBuildings(directory?.buildings || []);
+        setResidents(directory?.residents || []);
+        if (canMedical) setSelectedHealthResident((current) => current || directory?.residents?.[0]?.maSV || '');
+      } }];
+      if (loadAccessLogs) requests.push({ promise: securityMedicalApi.accessLogs(), apply: (data) => setAccessLogs(data || []) });
+      if (loadViolations) requests.push(
+        { promise: securityMedicalApi.violations(), apply: (data) => setViolations(data || []) },
+        { promise: securityMedicalApi.violationRules(), apply: (data) => setViolationRules(data?.rules || []) }
+      );
+      if (canMedical) requests.push(
+        { promise: securityMedicalApi.healthRecords(), apply: (data) => setHealthRecords(data || []) },
+        { promise: securityMedicalApi.medicalIncidents(), apply: (data) => setMedicalIncidents(data || []) }
+      );
+      const results = await Promise.allSettled(requests.map((request) => request.promise));
+      const errors = [];
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') requests[index].apply(result.value);
+        else errors.push(result.reason?.response?.data?.message || 'Không thể tải một phần dữ liệu. Hãy thử làm mới.');
+      });
+      setError([...new Set(errors)].join(' '));
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Không thể tải dữ liệu. Hãy kiểm tra kết nối và thử lại.');
     } finally {
@@ -147,7 +153,7 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
   const submitViolation = (event) => {
     event.preventDefault();
     if (!violationForm.maSinhVien) { setError('Vui lòng chọn sinh viên từ kết quả tìm kiếm.'); return; }
-    runAction(() => securityMedicalApi.createViolation({ ...violationForm, occurredAt: new Date(violationForm.occurredAt).toISOString() }), 'Đã ghi nhận vi phạm nội quy.', (response) => {
+    runAction(() => securityMedicalApi.createViolation({ ...violationForm, occurredAt: new Date(violationForm.occurredAt).toISOString() }), 'Đã gửi biên bản, chờ lãnh đạo xem xét.', (response) => {
       setViolations((current) => [response.data, ...current]);
       setViolationForm((current) => ({ ...current, description: '', actionTaken: '', occurredAt: localDateTime() }));
     });
@@ -266,14 +272,15 @@ const SecurityMedicalManagement = ({ securitySection = null }) => {
                 <form onSubmit={submitViolation} className="space-y-4">
                   <label className={labelClass}>Sinh viên nội trú<ResidentSearch residents={residents} value={violationForm.maSinhVien} onChange={(maSinhVien) => setViolationForm({ ...violationForm, maSinhVien })} className={controlClass} /></label>
                   {violationResident && <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-700"><p className="font-semibold">Thông tin sinh viên</p><p className="mt-1">Lớp: {violationResident.lop || '—'} · Khoa: {violationResident.khoa || '—'} · Niên khóa: {violationResident.nienKhoa || '—'}</p><p>Ngày sinh: {violationResident.ngaySinh ? new Date(violationResident.ngaySinh).toLocaleDateString('vi-VN') : '—'} · Giới tính: {violationResident.gioiTinh == null ? '—' : violationResident.gioiTinh ? 'Nam' : 'Nữ'}</p><p>CCCD: {violationResident.cccd || '—'} · SĐT: {violationResident.phone || '—'}</p><p>Email: {violationResident.email || '—'} · Diện ưu tiên: {violationResident.dienUuTien || 'Không'}</p></div>}
-                  <div className="grid gap-3 sm:grid-cols-2"><label className={labelClass}>Nhóm vi phạm<select value={violationForm.category} onChange={(event) => setViolationForm({ ...violationForm, category: event.target.value })} className={controlClass}><option value="NOISE">Gây tiếng ồn</option><option value="CURFEW">Vi phạm giờ giấc</option><option value="GUEST_POLICY">Vi phạm quy định khách</option><option value="SMOKING">Hút thuốc / chất cấm</option><option value="DAMAGE">Làm hư hỏng tài sản</option><option value="OTHER">Khác</option></select></label><label className={labelClass}>Mức độ<select value={violationForm.severity} onChange={(event) => setViolationForm({ ...violationForm, severity: event.target.value })} className={controlClass}><option value="LOW">Nhẹ</option><option value="MEDIUM">Trung bình</option><option value="HIGH">Nghiêm trọng</option></select></label></div>
+                  <label className={labelClass}>Hành vi theo QĐ 2506<select required value={violationForm.category} onChange={(event) => setViolationForm({ ...violationForm, category: event.target.value })} className={controlClass}>{violationRules.map((rule) => <option key={rule.code} value={rule.code}>{rule.row}. {rule.label}</option>)}</select></label>
+                  <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{violations.some((record) => record.migrationRequired) ? 'Đang hiển thị biên bản cũ. Cần cập nhật cơ sở dữ liệu trước khi ghi nhận hoặc xử lý vi phạm mới.' : 'Biên bản được gửi lãnh đạo xem xét. Chỉ quyết định đã xác nhận mới tính tái phạm theo từng nhóm hành vi. Ghi rõ chứng cứ và lời trình bày trong nội dung sự việc.'}</div>
                   <label className={labelClass}>Thời điểm xảy ra<input type="datetime-local" required value={violationForm.occurredAt} onChange={(event) => setViolationForm({ ...violationForm, occurredAt: event.target.value })} className={controlClass} /></label>
                   <label className={labelClass}>Nội dung sự việc<textarea required minLength={5} maxLength={2000} rows={4} value={violationForm.description} onChange={(event) => setViolationForm({ ...violationForm, description: event.target.value })} className={controlClass} placeholder="Ghi nhận sự việc khách quan, thời gian và địa điểm cụ thể." /></label>
                   <label className={labelClass}>Biện pháp đã thực hiện <span className="font-normal text-slate-500">(không bắt buộc)</span><textarea maxLength={1000} rows={2} value={violationForm.actionTaken} onChange={(event) => setViolationForm({ ...violationForm, actionTaken: event.target.value })} className={controlClass} placeholder="Nhắc nhở, lập biên bản, báo người phụ trách…" /></label>
-                  <button disabled={busy || !residents.length} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><ShieldAlert className="h-4 w-4" />{busy ? 'Đang lưu…' : 'Lưu biên bản'}</button>
+                  <button disabled={busy || !residents.length || !violationRules.length || violations.some((record) => record.migrationRequired)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 text-sm font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"><ShieldAlert className="h-4 w-4" />{busy ? 'Đang lưu…' : 'Gửi biên bản để xem xét'}</button>
                 </form>
               </section>
-              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b p-5"><div><h2 className="font-bold">Biên bản đã ghi nhận</h2><p className="mt-1 text-xs text-slate-500">200 biên bản mới nhất trong toàn KTX</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{violations.length}</span></div>{violations.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">Chưa có biên bản vi phạm.</p> : <div className="divide-y">{violations.map((record) => <article key={record.id} className="p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{record.sinhVien?.hoTen} · {record.sinhVien?.maSV}</p><p className="mt-1 text-xs text-slate-500">{record.toaNha?.tenToaNha} · Phòng {record.phong?.soPhong || '—'} · {formatDate(record.occurredAt)}</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${record.severity === 'HIGH' ? 'bg-rose-100 text-rose-800' : record.severity === 'MEDIUM' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}`}>{record.severity === 'HIGH' ? 'Nghiêm trọng' : record.severity === 'MEDIUM' ? 'Trung bình' : 'Nhẹ'}</span></div><p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{record.description}</p>{record.actionTaken && <p className="mt-2 whitespace-pre-wrap text-xs text-slate-500">Biện pháp: {record.actionTaken}</p>}</article>)}</div>}</section>
+              <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"><div className="flex items-center justify-between border-b p-5"><div><h2 className="font-bold">Biên bản đã ghi nhận</h2><p className="mt-1 text-xs text-slate-500">200 biên bản mới nhất trong toàn KTX</p></div><span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{violations.length}</span></div>{violations.length === 0 ? <p className="p-8 text-center text-sm text-slate-500">Chưa có biên bản vi phạm.</p> : <div className="divide-y">{violations.map((record) => <article key={record.id} className="p-4 sm:p-5"><div className="flex flex-wrap items-start justify-between gap-2"><div><p className="font-semibold">{record.sinhVien?.hoTen} · {record.sinhVien?.maSV}</p><p className="mt-1 text-xs text-slate-500">{record.toaNha?.tenToaNha} · Phòng {record.phong?.soPhong || '—'} · {formatDate(record.occurredAt)}</p></div><ViolationDetails record={record} /></div><p className="mt-3 whitespace-pre-wrap text-sm text-slate-700">{record.description}</p>{record.actionTaken && <p className="mt-2 whitespace-pre-wrap text-xs text-slate-500">Biện pháp: {record.actionTaken}</p>}</article>)}</div>}</section>
             </div>}
 
             {activeTab === 'health' && canMedical && <div className="grid items-start gap-5 xl:grid-cols-[minmax(320px,0.72fr)_minmax(0,1.28fr)]">

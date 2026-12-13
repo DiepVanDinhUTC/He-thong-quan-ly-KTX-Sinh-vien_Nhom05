@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 const { approveApplication } = require('../services/applicationApproval');
 const { isPriorityStudent, sortByStudentPriority } = require('../services/studentPriority');
 const { occupancyRelations, presentRoomOccupancy } = require('../services/roomOccupancy');
+const { assertRenewalEligible } = require('../services/violationPolicy');
 
 exports.createContract = async (req, res) => {
     const { maDangKy, maPhong, ngayBatDau, ngayKetThuc, tongTien } = req.body;
@@ -111,6 +112,7 @@ exports.updateContract = async (req, res) => {
                 error.status = 409;
                 throw error;
             }
+            await assertRenewalEligible(tx, current.maSinhVien, startDate, endDate);
 
             if (current.maPhong !== maPhong) {
                 const [newRoom, oldRoom] = await Promise.all([

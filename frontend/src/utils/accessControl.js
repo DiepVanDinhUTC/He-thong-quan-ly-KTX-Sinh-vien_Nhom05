@@ -21,6 +21,7 @@ export const rolePermissions = {
   '/financial-dashboard/invoices': financialReadRoles,
   '/financial-dashboard/transactions': financialReadRoles,
   '/financial-dashboard/reconciliation': financialReadRoles,
+  '/discipline': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'ADMIN'],
   '/settings': ['ADMIN'],
   '/technician': ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'],
   '/student-portal': ['STUDENT', 'MILITARY_STUDENT'],
