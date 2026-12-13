@@ -49,7 +49,7 @@
         "Mấy giờ KTX đóng cổng?",
         "Thời gian ra vào ký túc xá?"
       ],
-      "answer": "Theo nội quy KTX, giờ mở cổng là 05h30 và giờ đóng cổng là 22h30. Sinh viên cần chủ động sắp xếp thời gian ra vào đúng quy định."
+      "answer": "Theo nội quy đang hiển thị trên cổng sinh viên, giờ mở cửa là 05h00 và giờ đóng cửa là 23h00. Sinh viên cần chủ động sắp xếp thời gian ra vào đúng quy định."
     },
     {
       "id": 6,
@@ -220,6 +220,48 @@
         "Làm hỏng tài sản KTX có phải bồi thường không?"
       ],
       "answer": "Tùy tính chất và mức độ vi phạm, sinh viên có thể bị khiển trách, cảnh cáo, không được ở KTX kỳ tiếp theo, chấm dứt hợp đồng nội trú và buộc ra khỏi KTX, chuyển Hội đồng kỷ luật Nhà trường hoặc cơ quan chức năng xử lý. Sinh viên còn có trách nhiệm bồi thường thiệt hại và khắc phục hậu quả do mình gây ra."
+    },
+    {
+      "id": 23,
+      "category": "noi_quy",
+      "questions": ["Nội quy ký túc xá là gì?", "Nội quy KTX", "Cho tôi xem nội quy ký túc xá", "Tóm tắt nội quy nội trú"],
+      "answer": "Nội quy đang hiển thị trên cổng sinh viên gồm 5 nhóm chính:\n1. Quy định chung: mở cửa 05h00, đóng cửa 23h00; chấp hành sự sắp xếp chỗ ở và nộp phí đầy đủ, đúng hạn.\n2. Sinh hoạt: giữ phòng gọn gàng; không sử dụng rượu bia, đánh bạc, chất cấm; không nấu ăn hoặc tàng trữ dụng cụ nấu trong phòng và khu vực KTX.\n3. An ninh trật tự: không đưa người khác vào phòng khi chưa được phép; không gây gổ, trèo rào; chấp hành quy định phòng cháy chữa cháy.\n4. Tài sản: tự bảo quản đồ cá nhân, giữ gìn tài sản chung, bồi thường hư hỏng do mình gây ra và bàn giao khi hết hợp đồng.\n5. Vệ sinh: giữ sạch phòng và khu vực chung, phân công trực nhật, đổ rác đúng nơi quy định.\nBạn có thể xem nội quy đầy đủ tại trang đăng ký nội trú trên cổng sinh viên."
+    },
+    {
+      "id": 24,
+      "category": "quy_trinh_thanh_toan",
+      "questions": ["Quy trình thanh toán hóa đơn?", "Hướng dẫn thanh toán hóa đơn", "Cách thanh toán tiền ký túc xá", "Làm sao để thanh toán QR VNPAY?", "Quy trình thanh toán hóa đơn là gì?"],
+      "answer": "Quy trình thanh toán trên cổng sinh viên:\n1. Đăng nhập và mở mục Hóa đơn & thanh toán.\n2. Chọn khoản phí hợp đồng hoặc hóa đơn tháng chưa thanh toán; kiểm tra nội dung, số tiền và hạn thanh toán nếu có.\n3. Nhấn Thanh toán QR VNPAY để mở cổng thanh toán.\n4. Thực hiện thanh toán theo hướng dẫn và mã QR hiển thị tại VNPAY.\n5. Quay lại hệ thống, nhấn Làm mới hóa đơn và kiểm tra trạng thái, biên lai. Hóa đơn chỉ được gạch nợ sau khi VNPAY xác nhận thành công.\nNếu đã trả tiền nhưng trạng thái chưa cập nhật, chờ ít phút rồi làm mới; liên hệ bộ phận tài chính kèm mã giao dịch nếu cần đối soát."
+    },
+    {
+      "id": 25,
+      "category": "quy_trinh_bao_hong",
+      "questions": ["Quy trình báo hỏng CSVC?", "Quy trình báo hỏng cơ sở vật chất", "Cách báo hỏng thiết bị", "Hướng dẫn gửi phiếu sửa chữa", "Làm sao để báo hỏng?", "Quy trình báo hỏng CSVC là gì?"],
+      "answer": "Quy trình báo hỏng cơ sở vật chất:\n1. Đăng nhập, chọn Báo hỏng CSVC. Yêu cầu được gắn với phòng nội trú hiện tại của bạn.\n2. Chọn loại sự cố, nhập tiêu đề và mô tả rõ hiện trạng, thời điểm xảy ra, lưu ý khi sửa chữa.\n3. Đính kèm ảnh hiện trạng bắt buộc: tối đa 3 ảnh, 2 MB mỗi ảnh; hỗ trợ JPEG, PNG, WebP.\n4. Nhấn Gửi phiếu báo hỏng. Theo dõi yêu cầu và mở Xem chi tiết để xem trạng thái, ghi chú tiến độ.\n5. Khi phiếu chờ nghiệm thu, kiểm tra trực tiếp tại phòng và đối chiếu ảnh kết quả. Nếu đã đạt, xác nhận kiểm tra, đánh giá và chọn Nghiệm thu hoàn thành. Nếu chưa đạt, nêu rõ lý do và Gửi yêu cầu sửa lại."
+    },
+    {
+      "id": 26,
+      "category": "dia_chi_ktx",
+      "questions": ["Địa chỉ ktx khu 1, khu 2 nằm ở đâu?", "Địa chỉ ký túc xá", "KTX có những khu nào?", "Khu 1 và khu 2 ở đâu?"],
+      "answer": "Ký túc xá có hai khu:\n- Khu 1: Số 99 Nguyễn Chí Thanh, Hà Nội.\n- Khu 2: Số 3 Cầu Giấy, Hà Nội."
+    },
+    {
+      "id": 27,
+      "category": "dia_chi_khu_1",
+      "questions": ["Địa chỉ KTX khu 1", "Ký túc xá khu 1 nằm ở đâu?", "Khu 1 ở đâu?", "Đường đến khu 1"],
+      "answer": "KTX khu 1 nằm tại số 99 Nguyễn Chí Thanh, Hà Nội."
+    },
+    {
+      "id": 28,
+      "category": "dia_chi_khu_2",
+      "questions": ["Địa chỉ KTX khu 2", "Ký túc xá khu 2 nằm ở đâu?", "Khu 2 ở đâu?", "Đường đến khu 2"],
+      "answer": "KTX khu 2 nằm tại số 3 Cầu Giấy, Hà Nội."
+    },
+    {
+      "id": 29,
+      "category": "quy_trinh_gop_y",
+      "questions": ["Quy trình góp ý, phản ánh", "Cách gửi góp ý", "Hướng dẫn gửi phản ánh", "Muốn góp ý cho ban quản lý thì làm thế nào?", "Quy trình góp ý phản ánh là gì?"],
+      "answer": "Quy trình gửi góp ý, phản ánh:\n1. Đăng nhập cổng sinh viên và chọn Góp ý / Phản ánh.\n2. Nhập Tiêu đề ngắn gọn, tối đa 160 ký tự.\n3. Nhập Mô tả vấn đề hoặc đề xuất: từ 5 đến 2.000 ký tự; nên ghi rõ địa điểm, thời điểm và nội dung cần hỗ trợ.\n4. Kiểm tra nội dung rồi nhấn Gửi đánh giá.\n5. Khi hệ thống báo Gửi đánh giá thành công, góp ý đã được ghi nhận. Có thể chọn Gửi thêm phản ánh khác nếu cần.\nNếu cần yêu cầu sửa thiết bị, hãy sử dụng mục Báo hỏng CSVC để theo dõi quá trình xử lý và nghiệm thu."
     }
   ]
 }

@@ -21,6 +21,11 @@ const DEEPSEEK_URL = 'https://api.deepseek.com/chat/completions';
 function detectPersonalIntent(question) {
     const text = normalizeText(question);
 
+    // Câu hỏi hướng dẫn thao tác không phải yêu cầu tra cứu hồ sơ cá nhân.
+    if (/\b(quy trinh|thu tuc|huong dan|cach|lam sao|lam the nao)\b/.test(text)) {
+        return null;
+    }
+
     // Câu hỏi về phiếu báo hỏng
     if (
         text.includes('bao hong') ||
