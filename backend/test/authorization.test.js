@@ -282,11 +282,27 @@ test('finance staff can manage billing but cannot read or write the meter regist
 test('finance pages and actions match API permissions for every role', async () => {
     const { roleCanAccess, financialPermissions } = await import('../../frontend/src/utils/accessControl.js');
     for (const role of ROLES.KNOWN_ROLES) {
-        for (const path of ['/financial-dashboard', '/financial-dashboard/invoices', '/financial-dashboard/transactions', '/financial-dashboard/reconciliation']) {
+        for (const path of ['/financial-dashboard', '/financial-dashboard/invoices', '/financial-dashboard/transactions', '/financial-dashboard/reconciliation', '/financial-dashboard/debts', '/financial-dashboard/cash-book']) {
             assert.equal(roleCanAccess(role, path), ROLES.hasPermission(role, 'billing:read'), `${role}: ${path}`);
         }
         assert.equal(financialPermissions.manage.includes(role), ROLES.hasPermission(role, 'billing:manage'), `${role}: billing actions`);
         assert.equal(roleCanAccess(role, '/meter-readings'), ROLES.hasPermission(role, 'utilities:write'), `${role}: meter register`);
+    }
+});
+
+test('board leaders cannot access finance pages or billing APIs', async () => {
+    const { roleCanAccess } = await import('../../frontend/src/utils/accessControl.js');
+    for (const role of ['BOARD_CHAIR', 'BOARD_DEPUTY']) {
+        for (const section of ['', '/invoices', '/reconciliation', '/transactions', '/debts', '/cash-book']) {
+            assert.equal(roleCanAccess(role, `/financial-dashboard${section}`), false, `${role}: ${section}`);
+        }
+        for (const permission of ['read', 'manage', 'generate', 'request', 'review', 'collect', 'execute', 'cash-close']) {
+            const result = await invoke(requirePermission(`billing:${permission}`), request({ role }));
+            assert.equal(result.statusCode, 403);
+            assert.equal(result.calledNext, false);
+        }
+        assert.equal(roleCanAccess(role, '/'), true);
+        assert.equal(ROLES.hasPermission(role, 'dashboard:read'), true);
     }
 });
 
