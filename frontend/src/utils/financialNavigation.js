@@ -1,25 +1,20 @@
-import { History, Receipt, WalletCards } from 'lucide-react';
+import { Receipt, WalletCards } from 'lucide-react';
 
 export const financialSections = [
+  { id: 'debts', to: '/financial-dashboard/debts', label: 'Công nợ sinh viên', description: 'Theo dõi mọi khoản còn nợ, gồm các kỳ trước; tra cứu hạn thanh toán và tuổi nợ.', Icon: Receipt },
+  { id: 'cash-book', to: '/financial-dashboard/cash-book', label: 'Sổ quỹ & chốt quỹ', description: 'Kiểm kê tiền mặt, theo dõi tiền thực thu chi và lưu biên bản bàn giao tại thời điểm chốt.', Icon: WalletCards },
   {
     id: 'invoices',
     to: '/financial-dashboard/invoices',
-    label: 'Hóa đơn tháng',
-    description: 'Lập hóa đơn từ chỉ số CSVC đã ghi, thu phí và hoàn tiền.',
+    label: 'Hóa đơn & thu phí',
+    description: 'Theo dõi phí hợp đồng, lập hóa đơn từ chỉ số CSVC và ghi nhận thu phí.',
     Icon: Receipt,
-  },
-  {
-    id: 'transactions',
-    to: '/financial-dashboard/transactions',
-    label: 'Giao dịch',
-    description: 'Tra cứu sổ giao dịch và xác minh các khoản cần đối chiếu.',
-    Icon: History,
   },
   {
     id: 'reconciliation',
     to: '/financial-dashboard/reconciliation',
-    label: 'Đối soát thu chi',
-    description: 'Tổng hợp khoản thu, hoàn tiền, chi sửa chữa và xuất sổ thu chi.',
+    label: 'Quản lý thu chi',
+    description: 'Tra cứu giao dịch, đối soát khoản thu, chi sửa chữa và xác minh trên cùng một sổ thu chi.',
     Icon: WalletCards,
   },
 ];

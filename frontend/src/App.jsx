@@ -87,6 +87,7 @@ function App() {
       </Route>
       <Route path="/financial-dashboard" element={<RequireRole allowedRoles={rolePermissions['/financial-dashboard']}><FinancialHome /></RequireRole>} />
       <Route path="/bills" element={<Navigate to="/financial-dashboard/invoices" replace />} />
+      <Route path="/financial-dashboard/transactions" element={<Navigate to="/financial-dashboard/reconciliation" replace />} />
       <Route path="/financial-dashboard/:section" element={<RequireRole allowedRoles={rolePermissions['/financial-dashboard']}><FinancialDashboard /></RequireRole>} />
       <Route path="/settings" element={<RequireRole allowedRoles={rolePermissions['/settings']}><SystemSettings /></RequireRole>} />
       <Route path="/technician" element={<Navigate to="/tickets" replace />} />

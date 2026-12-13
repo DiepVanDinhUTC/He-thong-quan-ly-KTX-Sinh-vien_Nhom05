@@ -72,8 +72,8 @@ const HOUSING_REQUEST_DECISION_ROLES = Object.freeze({
 
 // Named permissions checked by JWT-authenticated API middleware.
 const ROLE_PERMISSIONS = Object.freeze({
-    [ROLES.BOARD_CHAIR]: Object.freeze(['security:violation:read', 'security:violation:decide', 'students:read', 'rooms:read', 'contracts:read', 'tickets:read', 'dashboard:read', 'billing:read', 'staff-accounts:manage']),
-    [ROLES.BOARD_DEPUTY]: Object.freeze(['security:violation:read', 'students:read', 'rooms:read', 'contracts:read', 'tickets:read', 'dashboard:read', 'billing:read', 'staff-accounts:manage']),
+    [ROLES.BOARD_CHAIR]: Object.freeze(['security:violation:read', 'security:violation:decide', 'students:read', 'rooms:read', 'contracts:read', 'tickets:read', 'dashboard:read', 'staff-accounts:manage']),
+    [ROLES.BOARD_DEPUTY]: Object.freeze(['security:violation:read', 'students:read', 'rooms:read', 'contracts:read', 'tickets:read', 'dashboard:read', 'staff-accounts:manage']),
     [ROLES.ARCHIVIST]: Object.freeze([
         'dashboard:read',
         'students:read', 'students:create', 'students:update', 'students:delete', 'students:sync',

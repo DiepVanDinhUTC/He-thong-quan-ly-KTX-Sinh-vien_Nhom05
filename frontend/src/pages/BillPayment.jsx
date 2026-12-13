@@ -1,6 +1,6 @@
 import { useStudentLanguage } from '../i18n/StudentLanguage';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock3, History, Loader2, QrCode, Receipt, RefreshCw } from 'lucide-react';
 import { paymentApi } from '../services/paymentApi';
 
@@ -19,6 +19,7 @@ const BillPayment = () => {
   };
 
   const navigate = useNavigate();
+  const location = useLocation();
   const [contracts, setContracts] = useState([]);
   const [payments, setPayments] = useState([]);
   const [vnpayPayments, setVnpayPayments] = useState([]);
@@ -27,7 +28,7 @@ const BillPayment = () => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(() => location.state?.registrationMessage || '');
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, []);

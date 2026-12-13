@@ -447,6 +447,10 @@ model FinancialTransaction {
   createdById      String?
   reviewedById     String?
   reviewedAt       DateTime?
+  executedById     String?
+  executedAt       DateTime?
+  executionReference String? @db.VarChar(100)
+  cashClosingId String? @db.VarChar(36)
   createdAt        DateTime  @default(now())
 
   sinhVien   SinhVien?          @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
@@ -463,6 +467,22 @@ model FinancialTransaction {
   @@index([ticketId, transactionType])
   @@unique([ticketId, transactionType], map: "FINANCIAL_TRANSACTION_ticket_type_key")
   @@map("FINANCIAL_TRANSACTION")
+}
+
+model CashClosing {
+  id String @id @default(uuid()) @db.VarChar(36)
+  openingAmount BigInt
+  collected BigInt
+  paidOut BigInt
+  expectedAmount BigInt
+  actualAmount BigInt
+  difference BigInt
+  note String @db.VarChar(1000)
+  createdById String
+  closedAt DateTime @default(now())
+
+  @@index([closedAt])
+  @@map("CASH_CLOSING")
 }
 
 model MonthlyInvoiceItem {
