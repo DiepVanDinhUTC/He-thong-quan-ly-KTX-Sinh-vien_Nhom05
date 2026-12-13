@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { authApi } from '../services/authApi';
 import StudentNotificationBell from './StudentNotificationBell';
+import StudentChatbot from './StudentChatbot';
 import { logout, userUpdated } from '../store/authSlice';
 import { isMilitaryLearner } from '../utils/studentResidence';
 
@@ -178,6 +179,7 @@ const StudentLayout = () => {
         <main className="min-h-0 flex-1 overflow-y-auto">
           <Outlet />
         </main>
+        <StudentChatbot key={`${authenticatedUser?.maSV || authenticatedUser?.username || ''}:${adminTestAccount || ''}:${authToken || ''}`} />
       </div>
 
       {profileMenuOpen && <>

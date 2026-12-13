@@ -38,7 +38,7 @@ function normalizeText(text) {
 function getKeywords(text) {
     return normalizeText(text)
         .split(' ')
-        .filter(word => word.length > 1 && !stopWords.has(word));
+        .filter(word => (word.length > 1 || /^\d+$/.test(word)) && !stopWords.has(word));
 }
 
 // Tính mức độ giống nhau giữa hai câu bằng Jaccard
