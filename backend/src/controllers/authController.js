@@ -3,27 +3,11 @@ const bcrypt = require('bcryptjs');
 const prisma = require('../config/prisma');
 const { deriveStudentHousingStatus } = require('../services/studentHousingStatus');
 const { isPriorityStudent } = require('../services/studentPriority');
-const { roomMemberRelations, getRoomOccupancy } = require('../services/roomOccupancy');
+const { getRoomOccupancy } = require('../services/roomOccupancy');
+const { profileAccountInclude } = require('../services/studentProfile');
 const { getMilitaryStayPeriod, militaryStayState } = require('../services/militaryStay');
 const ROLES = require('../config/roles');
 const { KNOWN_ROLES, ROLE_LABELS } = ROLES;
-
-const studentProfileInclude = {
-    hopDongs: {
-        where: { trangThai: { in: ['PENDING_PAYMENT', 'ACTIVE'] } },
-        include: {
-            phong: {
-                include: roomMemberRelations
-            }
-        },
-        orderBy: { ngayTao: 'desc' }
-    },
-    dangKyKTXs: { orderBy: { ngayDangKy: 'desc' }, take: 1 },
-    militaryRoomAssignments: {
-        orderBy: { assignedAt: 'desc' }, take: 5,
-        include: { phong: { include: roomMemberRelations } }
-    }
-};
 
 const serializePlacement = (placement, now = new Date()) => placement ? {
     maHopDong: placement.maHopDong || null,
@@ -132,7 +116,7 @@ exports.login = async (req, res) => {
     try {
         const account = await prisma.user.findUnique({
             where: { username: loginName },
-            include: { sinhVien: { include: studentProfileInclude }, nhanVien: true }
+            include: profileAccountInclude
         });
 
         if (!account || !account.isActive) {
@@ -162,9 +146,9 @@ exports.login = async (req, res) => {
 
 exports.me = async (req, res) => {
     try {
-        const account = await prisma.user.findUnique({
+        const account = req.profileAccount || await prisma.user.findUnique({
             where: { id: req.user.id },
-            include: { sinhVien: { include: studentProfileInclude }, nhanVien: true }
+            include: profileAccountInclude
         });
 
         if (!account || !account.isActive) {
@@ -237,7 +221,7 @@ exports.updateMyContact = async (req, res) => {
         await profile.update({ where: { userId: req.user.id }, data: isStudent ? { email, phone } : { hoTen, email, phone } });
         const account = await prisma.user.findUnique({
             where: { id: req.user.id },
-            include: { sinhVien: { include: studentProfileInclude }, nhanVien: true }
+            include: profileAccountInclude
         });
         return res.status(200).json({ success: true, message: 'Đã cập nhật thông tin liên lạc.', user: serializeUser(account) });
     } catch (error) {

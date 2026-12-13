@@ -47,12 +47,15 @@ export const getTicketSla = (ticket, now = Date.now()) => {
   return { ...stored, deadlineAt: new Date(deadlineMs), resolvedAt, hours, state, remainingMs, overdueMs };
 };
 
-export const formatSlaDuration = (milliseconds, prefix = '') => {
+export const formatSlaDuration = (milliseconds, prefix = '', locale = 'vi-VN') => {
   if (milliseconds == null) return '';
   const totalMinutes = Math.max(1, Math.ceil(Math.abs(milliseconds) / 60000));
   const days = Math.floor(totalMinutes / 1440);
   const hours = Math.floor((totalMinutes % 1440) / 60);
   const minutes = totalMinutes % 60;
-  const duration = days ? `${days} ngày ${hours} giờ` : hours ? `${hours} giờ ${minutes} phút` : `${minutes} phút`;
+  const english = locale.startsWith('en');
+  const duration = english
+    ? (days ? `${days}d ${hours}h` : hours ? `${hours}h ${minutes}m` : `${minutes}m`)
+    : (days ? `${days} ngày ${hours} giờ` : hours ? `${hours} giờ ${minutes} phút` : `${minutes} phút`);
   return `${prefix}${duration}`;
 };

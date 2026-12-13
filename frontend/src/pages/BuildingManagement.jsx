@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Building2, Loader2, MapPin, Pencil, Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
 import FacilitiesLayout from '../components/FacilitiesLayout';
 import { housingApi } from '../services/housingApi';
@@ -95,7 +96,7 @@ const BuildingManagement = () => {
 
   return <FacilitiesLayout
     title="Danh mục phòng và tòa nhà"
-    description="Quản lý thông tin tòa nhà trong khu được phân công; phòng được quản lý tại mục Phòng & CSVC."
+    description="Chọn một tòa nhà để xem danh mục cơ sở vật chất của tòa."
     actions={<>
       <button type="button" onClick={loadBuildings} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border bg-white px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Tải lại</button>
       <button type="button" onClick={openCreate} disabled={!locations.length} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"><Plus className="h-4 w-4" />Thêm tòa nhà</button>
@@ -118,13 +119,14 @@ const BuildingManagement = () => {
         </div>
         {loading ? <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Đang tải danh mục...</div>
           : filteredBuildings.length === 0 ? <div className="p-12 text-center text-sm text-slate-500">{buildings.length ? 'Không có tòa nhà khớp nội dung tìm kiếm.' : 'Chưa có tòa nhà trong phạm vi được phân công.'}</div>
-            : <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">{filteredBuildings.map((building) => <article key={building.maToaNha} className="rounded-xl border border-slate-200 p-4">
+            : <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">{filteredBuildings.map((building) => <article key={building.maToaNha} className="relative rounded-xl border border-slate-200 p-4 transition hover:border-blue-400 hover:bg-blue-50/40 focus-within:ring-2 focus-within:ring-blue-500">
               <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-start gap-3"><span className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><Building2 className="h-5 w-5" /></span><div className="min-w-0"><h3 className="truncate font-bold text-slate-900">{building.tenToaNha}</h3><p className="mt-1 text-xs text-slate-500">Mã tòa: {building.maToaNha}</p></div></div>
-                <div className="flex shrink-0 gap-1"><button type="button" disabled={saving} onClick={() => openEdit(building)} aria-label={`Sửa ${building.tenToaNha}`} className="rounded-lg p-2 text-blue-700 hover:bg-blue-50 disabled:opacity-50"><Pencil className="h-4 w-4" /></button><button type="button" disabled={saving} onClick={() => deleteBuilding(building)} aria-label={`Xóa ${building.tenToaNha}`} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button></div>
+                <div className="flex min-w-0 items-start gap-3"><span className="rounded-xl bg-blue-50 p-2.5 text-blue-700"><Building2 className="h-5 w-5" /></span><div className="min-w-0"><h3 className="truncate font-bold text-slate-900"><Link to={`/assets?building=${encodeURIComponent(building.maToaNha)}`} aria-label={`Xem CSVC ${building.tenToaNha} · ${building.tenKhu}`} className="after:absolute after:inset-0 after:rounded-xl focus:outline-none">{building.tenToaNha}</Link></h3><p className="mt-1 text-xs text-slate-500">Mã tòa: {building.maToaNha}</p></div></div>
+                <div className="relative z-10 flex shrink-0 gap-1"><button type="button" disabled={saving} onClick={() => openEdit(building)} aria-label={`Sửa ${building.tenToaNha}`} className="rounded-lg p-2 text-blue-700 hover:bg-blue-50 disabled:opacity-50"><Pencil className="h-4 w-4" /></button><button type="button" disabled={saving} onClick={() => deleteBuilding(building)} aria-label={`Xóa ${building.tenToaNha}`} className="rounded-lg p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button></div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 font-medium text-indigo-700"><MapPin className="h-3 w-3" />{building.tenKhu}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700">{building.soTang} tầng</span></div>
               {building.diaChiKhu && <p className="mt-3 text-xs text-slate-500">{building.diaChiKhu}</p>}
+              <p className="mt-4 border-t pt-3 text-sm font-semibold text-blue-700">Xem danh mục CSVC →</p>
             </article>)}</div>}
       </section>
     </div>

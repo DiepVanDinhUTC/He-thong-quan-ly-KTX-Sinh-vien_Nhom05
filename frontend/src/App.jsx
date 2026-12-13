@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { StudentLanguageProvider } from './i18n/StudentLanguage';
 
 const LoginPortal = lazy(() => import('./pages/LoginPortal'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -47,8 +48,8 @@ function App() {
     <>
     <Suspense fallback={<div role="status" aria-live="polite" style={{ padding: 24 }}>Đang tải trang...</div>}>
     <Routes>
-      <Route path="/login" element={<LoginPortal />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/login" element={<StudentLanguageProvider><LoginPortal /></StudentLanguageProvider>} />
+      <Route path="/forgot-password" element={<StudentLanguageProvider><ForgotPassword /></StudentLanguageProvider>} />
       <Route path="/admin-dashboard" element={<Navigate to="/" replace />} />
       <Route element={<BoardLayout />}>
       <Route path="/" element={<RequireRole allowedRoles={rolePermissions['/']}><DashboardOverview key={`${role}:${user?.id}`} /></RequireRole>} />
@@ -71,7 +72,7 @@ function App() {
       <Route path="/security-medical" element={<RequireRole allowedRoles={rolePermissions['/security-medical']}>{role === 'SECURITY' ? <Navigate to="/security" replace /> : <SecurityMedicalManagement />}</RequireRole>} />
       <Route path="/military-management" element={<RequireRole allowedRoles={rolePermissions['/military-management']}><MilitaryManagement /></RequireRole>} />
       <Route path="/archive-management" element={<RequireRole allowedRoles={rolePermissions['/archive-management']}><ArchivistManagement /></RequireRole>} />
-      <Route element={<RequireRole allowedRoles={rolePermissions['/student-portal']}><StudentLayout /></RequireRole>}>
+      <Route element={<RequireRole allowedRoles={rolePermissions['/student-portal']}><StudentLanguageProvider><StudentLayout /></StudentLanguageProvider></RequireRole>}>
         <Route path="/student-portal" element={<StudentPortal />} />
         <Route path="/dormitory-rules" element={<DormitoryRulesPage />} />
         <Route path="/my-room" element={<MyRoom />} />

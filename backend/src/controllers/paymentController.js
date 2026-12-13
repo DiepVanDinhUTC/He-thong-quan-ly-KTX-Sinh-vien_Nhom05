@@ -44,12 +44,12 @@ exports.getMyPayments = async (req, res) => {
         return res.status(403).json({ success: false, message: 'Chức năng này chỉ dành cho sinh viên và học viên quân sự.' });
     }
     try {
-        const contracts = await prisma.hopDong.findMany({
+        const contractsQuery = prisma.hopDong.findMany({
             where: { maSinhVien: req.user.maSV },
             include: { phong: true, hoaDons: { orderBy: { ngayThanhToan: 'desc' } } },
             orderBy: { ngayTao: 'desc' }
         });
-        const monthlyInvoices = await prisma.monthlyInvoice.findMany({
+        const monthlyInvoicesQuery = prisma.monthlyInvoice.findMany({
             where: { maSinhVien: req.user.maSV },
             include: {
                 items: {
@@ -62,6 +62,14 @@ exports.getMyPayments = async (req, res) => {
             },
             orderBy: [{ periodStart: 'desc' }, { createdAt: 'desc' }]
         });
+        const [contracts, monthlyInvoices, vnpayPayments] = await Promise.all([
+            contractsQuery,
+            monthlyInvoicesQuery,
+            prisma.vnpayPayment.findMany({
+                where: { maSinhVien: req.user.maSV },
+                orderBy: { paidAt: 'desc' }
+            })
+        ]);
         const monthlyInvoiceIds = monthlyInvoices.map(({ id }) => id);
         const monthlyRefunds = monthlyInvoiceIds.length ? await prisma.financialTransaction.groupBy({
             by: ['invoiceId', 'status'],
@@ -81,10 +89,6 @@ exports.getMyPayments = async (req, res) => {
             maPhong: contract.maPhong,
             soPhong: contract.phong?.soPhong || contract.maPhong
         }))).sort((left, right) => new Date(right.ngayThanhToan) - new Date(left.ngayThanhToan));
-        const vnpayPayments = await prisma.vnpayPayment.findMany({
-            where: { maSinhVien: req.user.maSV },
-            orderBy: { paidAt: 'desc' }
-        });
         return res.json({
             success: true,
             contracts: contracts.map(({ hoaDons, ...contract }) => {

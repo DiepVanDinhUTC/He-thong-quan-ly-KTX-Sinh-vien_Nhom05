@@ -9,7 +9,6 @@ import AdminUserProfile from '../components/AdminUserProfile';
 import DashboardNavLink from '../components/DashboardNavLink';
 import ListPagination, { useListPagination } from '../components/ListPagination';
 import StaffHomeContent from '../components/StaffHomeContent';
-import { archivistSections } from '../utils/staffNavigation';
 import StudentManagement from './StudentManagement';
 import ContractManagement from './ContractManagement';
 import ResidenceRegistrationManagement from './ResidenceRegistrationManagement';

@@ -153,12 +153,22 @@ exports.deleteBuilding = async (req, res) => {
 
 exports.getRooms = async (req, res) => {
     try {
+        const facilitiesOnly = req.query?.view === 'facilities';
+        const requestedBuilding = req.query?.maToaNha;
+        if (requestedBuilding !== undefined && (typeof requestedBuilding !== 'string'
+            || !/^[A-Za-z0-9_-]{1,20}$/.test(requestedBuilding))) {
+            return res.status(400).json({ success: false, message: 'Mã tòa nhà không hợp lệ.' });
+        }
+        const scope = req.buildingScope === null ? undefined : { maToaNha: { in: req.buildingScope || [] } };
+        const where = requestedBuilding
+            ? { AND: [...(scope ? [scope] : []), { maToaNha: requestedBuilding }] }
+            : scope;
         const rooms = await prisma.phong.findMany({
-            where: req.buildingScope === null ? undefined : { maToaNha: { in: req.buildingScope } },
+            where,
             include: {
                 toaNha: { include: { khu: true } },
                 thietBis: true,
-                ...roomMemberRelations
+                ...(facilitiesOnly ? {} : roomMemberRelations)
             },
             orderBy: { soPhong: 'asc' }
         });
@@ -171,12 +181,12 @@ exports.getRooms = async (req, res) => {
                 ghiChu: item.ghiChu,
                 ngayCapNhat: item.ngayCapNhat
             }));
-            const occupancy = getRoomOccupancy(room);
+            const occupancy = facilitiesOnly ? {} : getRoomOccupancy(room);
             return {
                 maPhong: room.maPhong,
                 soPhong: room.soPhong,
                 loaiPhong: room.loaiPhong,
-                soSinhVienToiDa: room.soSinhVienToiDa,
+                ...(!facilitiesOnly ? { soSinhVienToiDa: room.soSinhVienToiDa } : {}),
                 ...occupancy,
                 phiNoiTruThang: room.phiNoiTruThang,
                 maKhu: room.toaNha?.khu?.maKhu || null,

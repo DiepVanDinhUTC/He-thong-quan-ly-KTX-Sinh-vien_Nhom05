@@ -1,3 +1,4 @@
+import { StudentLanguageSelect, useStudentLanguage } from '../i18n/StudentLanguage';
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
@@ -19,6 +20,8 @@ import {
 } from 'lucide-react';
 
 const LoginPortal = () => {
+  const { t } = useStudentLanguage();
+
   // --- STATES UI GỐC ---
   const [role, setRole] = useState('student'); // 'student' | 'staff'
   const [showPassword, setShowPassword] = useState(false);
@@ -77,23 +80,18 @@ const LoginPortal = () => {
 
         <div className="relative z-10 mb-20">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-800/50 border border-blue-700/50 text-blue-200 text-sm font-medium mb-6 backdrop-blur-sm">
-            <ShieldCheck className="w-4 h-4" /> Hệ thống An toàn & Bảo mật
-          </div>
-          <h1 className="text-5xl font-bold text-white leading-tight mb-6">
-            Nơi bắt đầu<br />
-            hành trình nội trú<br />
-            <span className="text-blue-300">thông minh.</span>
+            <ShieldCheck className="w-4 h-4" />{' ' + t("Hệ thống An toàn & Bảo mật")}</div>
+          <h1 className="text-5xl font-bold text-white leading-tight mb-6">{t("Nơi bắt đầu")}<br />{t("hành trình nội trú")}<br />
+            <span className="text-blue-300">{t("thông minh.")}</span>
           </h1>
-          <p className="text-blue-100 text-lg max-w-md leading-relaxed">
-            Hệ sinh thái quản lý Ký túc xá Đại học Giao thông Vận tải. Nhanh chóng, minh bạch và số hóa 100% quy trình.
-          </p>
+          <p className="text-blue-100 text-lg max-w-md leading-relaxed">{t("Hệ sinh thái quản lý Ký túc xá Đại học Giao thông Vận tải. Nhanh chóng, minh bạch và số hóa 100% quy trình.")}</p>
         </div>
 
         <div className="relative z-10 flex items-center justify-between text-blue-200/60 text-sm">
           <p>© 2026 UTC Dormitory Management</p>
           <div className="flex gap-4">
-            <a href="#" className="hover:text-white transition-colors">Điều khoản</a>
-            <a href="#" className="hover:text-white transition-colors">Bảo mật</a>
+            <a href="#" className="hover:text-white transition-colors">{t("Điều khoản")}</a>
+            <a href="#" className="hover:text-white transition-colors">{t("Bảo mật")}</a>
           </div>
         </div>
       </div>
@@ -109,10 +107,11 @@ const LoginPortal = () => {
         </div>
 
         <div className="w-full max-w-md mt-12 lg:mt-0">
+          <div className="mb-4 flex justify-end"><StudentLanguageSelect /></div>
           
           <div className="mb-8 text-center lg:text-left">
-            <h2 className="text-3xl font-bold text-gray-800 mb-2">Đăng nhập</h2>
-            <p className="text-gray-500 text-sm">Vui lòng chọn vai trò và nhập thông tin của bạn</p>
+            <h2 className="text-3xl font-bold text-gray-800 mb-2">{t("Đăng nhập")}</h2>
+            <p className="text-gray-500 text-sm">{t("Vui lòng chọn vai trò và nhập thông tin của bạn")}</p>
           </div>
 
           <div className="bg-white rounded-3xl shadow-xl shadow-gray-200/50 p-6 sm:p-8 border border-gray-100">
@@ -125,8 +124,7 @@ const LoginPortal = () => {
                 }`}
                 onClick={() => setRole('student')}
               >
-                <GraduationCap className="w-4 h-4" /> Sinh viên
-              </button>
+                <GraduationCap className="w-4 h-4" />{' ' + t("Sinh viên")}</button>
               <button 
                 type="button"
                 className={`flex-1 py-3 text-sm font-bold rounded-lg flex items-center justify-center gap-2 transition-all duration-300 ${
@@ -134,15 +132,14 @@ const LoginPortal = () => {
                 }`}
                 onClick={() => setRole('staff')}
               >
-                <ShieldCheck className="w-4 h-4" /> Cán bộ quản lý
-              </button>
+                <ShieldCheck className="w-4 h-4" />{' ' + t("Cán bộ quản lý")}</button>
             </div>
 
             {/* Đã thêm sự kiện onSubmit */}
             <form className="space-y-5" onSubmit={handleLogin}>
               <div>
                 <label className="block text-sm font-bold text-gray-700 mb-2">
-                  {role === 'student' ? 'Mã sinh viên' : 'Tên đăng nhập / Email'}
+                  {role === 'student' ? t("Mã sinh viên") : t("Tên đăng nhập / Email")}
                 </label>
                 <div className="relative group">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
@@ -158,9 +155,7 @@ const LoginPortal = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">
-                  Mật khẩu
-                </label>
+                <label className="block text-sm font-bold text-gray-700 mb-2">{t("Mật khẩu")}</label>
                 <div className="relative group">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-blue-600 transition-colors" />
                   <input 
@@ -187,17 +182,15 @@ const LoginPortal = () => {
                     <input type="checkbox" className="hidden peer" />
                     <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 opacity-0 peer-checked:opacity-100 transition-opacity" />
                   </div>
-                  <span className="text-sm font-medium text-gray-600 select-none">Ghi nhớ đăng nhập</span>
+                  <span className="text-sm font-medium text-gray-600 select-none">{t("Ghi nhớ đăng nhập")}</span>
                 </label>
-                {role === 'student' && <Link to="/forgot-password" className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors">
-                  Quên mật khẩu?
-                </Link>}
+                {role === 'student' && <Link to="/forgot-password" className="text-sm font-bold text-blue-600 hover:text-blue-800 transition-colors">{t("Quên mật khẩu?")}</Link>}
               </div>
 
               {/* Hiển thị thông báo lỗi nếu có */}
               {error && (
                 <div className="p-3 bg-red-50 text-red-600 text-sm font-medium rounded-lg border border-red-100">
-                  {error}
+                  {t(error)}
                 </div>
               )}
 
@@ -206,7 +199,7 @@ const LoginPortal = () => {
                 disabled={loading}
                 className="w-full py-4 mt-4 bg-blue-600 text-white rounded-xl font-bold text-[15px] hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-200 transition-all flex items-center justify-center gap-2 group disabled:opacity-70 disabled:cursor-not-allowed"
               >
-                {loading ? 'Đang xác thực...' : 'Đăng nhập'}
+                {loading ? t("Đang xác thực...") : t("Đăng nhập")}
                 {!loading && <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />}
               </button>
             </form>
@@ -214,11 +207,9 @@ const LoginPortal = () => {
 
           <div className="mt-8 flex flex-col items-center gap-4">
             <Link to="/room-registration" className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600 transition-colors">
-              <BookOpen className="w-4 h-4" /> Xem hướng dẫn đăng ký nội trú
-            </Link>
+              <BookOpen className="w-4 h-4" />{' ' + t("Xem hướng dẫn đăng ký nội trú")}</Link>
             <a href="#" className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-blue-600 transition-colors">
-              <Info className="w-4 h-4" /> Quy định Ký túc xá ĐH GTVT
-            </a>
+              <Info className="w-4 h-4" />{' ' + t("Quy định Ký túc xá ĐH GTVT")}</a>
           </div>
 
         </div>

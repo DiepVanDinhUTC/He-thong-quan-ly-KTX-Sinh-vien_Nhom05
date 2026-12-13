@@ -7,7 +7,7 @@ const SERVICE_CATALOG = Object.freeze({
     LAUNDRY: 'Dịch vụ giặt sấy',
     PARKING: 'Đăng ký gửi xe'
 });
-const LIVE_CONTRACT_STATUSES = ['ACTIVE', 'PENDING_PAYMENT'];
+
 const SERVICE_STATUS_TRANSITIONS = Object.freeze({
     PENDING: ['APPROVED', 'REJECTED'],
     APPROVED: ['IN_PROGRESS', 'COMPLETED'],
@@ -21,18 +21,12 @@ const sendError = (res, error, fallback) => {
     return res.status(500).json({ success: false, message: fallback });
 };
 
-const getStudentContract = async (userId, { activeOnly = false } = {}) => {
-    const student = await prisma.sinhVien.findFirst({ where: { userId }, select: { maSV: true } });
+const getStudent = async (req, db = prisma) => {
+    // maSV is supplied by the database-backed auth guard, never by request input.
+    if (req.user.maSV) return { maSV: req.user.maSV };
+    const student = await db.sinhVien.findFirst({ where: { userId: req.user.id }, select: { maSV: true } });
     if (!student) throw fail(404, 'Tài khoản chưa liên kết hồ sơ sinh viên.');
-    const contract = await prisma.hopDong.findFirst({
-        where: {
-            maSinhVien: student.maSV,
-            trangThai: { in: activeOnly ? ['ACTIVE'] : LIVE_CONTRACT_STATUSES }
-        },
-        include: { phong: true },
-        orderBy: { ngayTao: 'desc' }
-    });
-    return { student, contract };
+    return student;
 };
 
 const getBuildingScope = async (req, db = prisma) => {
@@ -52,7 +46,7 @@ exports.serviceCatalog = SERVICE_CATALOG;
 
 exports.myHousingRequests = async (req, res) => {
     try {
-        const { student } = await getStudentContract(req.user.id);
+        const student = await getStudent(req);
         const requests = await prisma.studentHousingRequest.findMany({
             where: { maSinhVien: student.maSV },
             include: { hopDong: { include: { phong: true } } },
@@ -246,7 +240,7 @@ Object.assign(exports, createHousingRequestController(), { createHousingRequestC
 
 exports.myServiceRegistrations = async (req, res) => {
     try {
-        const { student } = await getStudentContract(req.user.id);
+        const student = await getStudent(req);
         const registrations = await prisma.studentServiceRegistration.findMany({
             where: { maSinhVien: student.maSV }, orderBy: { createdAt: 'desc' }
         });
@@ -256,8 +250,7 @@ exports.myServiceRegistrations = async (req, res) => {
 
 const createMilitaryStayController = ({ db = prisma } = {}) => async (req, res) => {
     try {
-        const student = await db.sinhVien.findFirst({ where: { userId: req.user.id }, select: { maSV: true } });
-        if (!student) throw fail(404, 'Tài khoản chưa liên kết hồ sơ sinh viên.');
+        const student = await getStudent(req, db);
         const issues = await db.militaryEquipmentIssue.findMany({
             where: { maSinhVien: student.maSV },
             select: {
@@ -300,7 +293,7 @@ exports.createServiceRegistration = async (req, res) => {
 
 exports.cancelServiceRegistration = async (req, res) => {
     try {
-        const { student } = await getStudentContract(req.user.id);
+        const student = await getStudent(req);
         const updated = await prisma.studentServiceRegistration.updateMany({
             where: { id: req.params.id, maSinhVien: student.maSV, status: 'PENDING' },
             data: { status: 'CANCELLED', cancelledAt: new Date() }
