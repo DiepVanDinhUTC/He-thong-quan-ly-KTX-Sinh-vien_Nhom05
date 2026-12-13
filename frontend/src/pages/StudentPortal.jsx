@@ -2,7 +2,7 @@ import { useStudentLanguage } from '../i18n/StudentLanguage';
 import React from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BedDouble, BookOpen, Building, DoorOpen, PackageCheck, Receipt, Shield, Wrench } from 'lucide-react';
+import { ArrowRight, BedDouble, BookOpen, Building, DoorOpen, Receipt, Shield, Wrench } from 'lucide-react';
 import { isMilitaryLearner } from '../utils/studentResidence';
 
 const StudentPortal = () => {
@@ -18,7 +18,6 @@ const StudentPortal = () => {
     ...(hasMilitaryStudy ? [{ path: '/military-stay', title: t("Đợt học GDQP"), description: t("Xem phòng, thời gian học, chỗ nội trú gốc và quân tư trang đã nhận."), Icon: Shield, color: 'indigo', action: t("Xem đợt học") }] : []),
     ...(!isMilitaryStudent ? [{ path: '/room-registration', title: t("Đăng ký nội trú"), description: t("Gửi nguyện vọng phòng và theo dõi kết quả xét duyệt."), Icon: DoorOpen, color: 'blue', action: t("Tạo đăng ký") }] : []),
     { path: '/my-room', title: t("Phòng ở & lưu trú"), description: student?.currentContract ? t("Xem phòng hiện tại, hợp đồng nội trú gốc và yêu cầu chuyển hoặc trả phòng.") : t("Xem thông tin phòng và thời gian lưu trú đã được bố trí."), Icon: BedDouble, color: 'indigo', action: t("Xem thông tin") },
-    { path: '/service-registration', title: t("Đăng ký dịch vụ"), description: hasMilitaryStudy ? t("Dịch vụ Wi-Fi, giặt sấy, gửi xe dành cho hợp đồng nội trú gốc đang hiệu lực.") : t("Đăng ký Wi-Fi, giặt sấy, gửi xe và theo dõi xác nhận."), Icon: PackageCheck, color: 'emerald', action: t("Xem dịch vụ") },
     { path: '/bill-payment', title: t("Hóa đơn & thanh toán"), description: hasMilitaryStudy ? t("Tra cứu khoản phí và biên nhận của bạn; phân phòng GDQP không tự tạo hóa đơn.") : t("Theo dõi phí lưu trú, khoản phát sinh và biên nhận."), Icon: Receipt, color: 'cyan', action: t("Xem hóa đơn") },
     { path: '/ticket-report', title: t("Báo hỏng cơ sở vật chất"), description: hasMilitaryStudy ? t("Báo sự cố đúng phòng đang ở: phòng GDQP trong đợt học, phòng nội trú sau đợt học.") : t("Gửi ảnh sự cố, xem tiến độ sửa chữa và nghiệm thu kết quả."), Icon: Wrench, color: 'amber', action: t("Báo sự cố") },
   ];
@@ -37,7 +36,7 @@ const StudentPortal = () => {
           <div className="max-w-2xl">
             <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-blue-100"><Building className="h-4 w-4" />{t("CỔNG TỰ PHỤC VỤ KÝ TÚC XÁ")}</p>
             <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">{t("Xin chào,") + ' '}{studentName}!</h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">{hasMilitaryStudy ? t("Dùng chung cổng sinh viên để theo dõi đợt GDQP, phòng được phân, quân tư trang, khoản phí và yêu cầu hỗ trợ. Nếu đang nội trú, hợp đồng và chỗ ở gốc vẫn được giữ theo hiệu lực.") : t("Quản lý cuộc sống nội trú của bạn tại một nơi: đăng ký phòng, sử dụng dịch vụ và theo dõi các yêu cầu.")}</p>
+            <p className="mt-2 max-w-xl text-sm leading-6 text-blue-100 sm:text-base">{hasMilitaryStudy ? t("Dùng chung cổng sinh viên để theo dõi đợt GDQP, phòng được phân, quân tư trang, khoản phí và yêu cầu hỗ trợ. Nếu đang nội trú, hợp đồng và chỗ ở gốc vẫn được giữ theo hiệu lực.") : t("Quản lý cuộc sống nội trú của bạn tại một nơi: đăng ký phòng và theo dõi các yêu cầu.")}</p>
           </div>
           <button type="button" onClick={() => navigate(hasMilitaryStudy ? '/military-stay' : '/room-registration')} className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50 sm:w-auto">
             {hasMilitaryStudy ? <Shield className="h-4 w-4" /> : <DoorOpen className="h-4 w-4" />}

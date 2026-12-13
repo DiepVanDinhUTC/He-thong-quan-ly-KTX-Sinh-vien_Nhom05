@@ -28,7 +28,6 @@ const roleHeading = {
   SECURITY: 'Nhân viên an ninh',
   MEDICAL_OFFICER: 'Cán bộ y tế',
   ACCOUNTANT: 'Nhân viên kế toán',
-  SERVICE_PROVIDER: 'Nhà cung cấp dịch vụ',
   ADMIN: 'Quản trị viên',
 };
 

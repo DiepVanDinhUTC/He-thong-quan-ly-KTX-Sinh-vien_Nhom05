@@ -49,6 +49,8 @@ npm --prefix backend run db:validate
 npm --prefix backend run db:generate
 ```
 
+Để liên kết phiếu báo hỏng với danh mục thiết bị phòng trên database hiện có, chạy `npm --prefix backend run db:ticket-equipment`, sau đó tạo lại Prisma Client và khởi động lại backend. Script chỉ bổ sung cột, chỉ mục và khóa liên kết, có thể chạy lại. Phiếu cũ vẫn được giữ nguyên; hệ thống không tự ghép thiết bị theo tên để tránh liên kết nhầm.
+
 Với database dành riêng cho dự án và chưa có bảng KTX, chạy `npm --prefix backend run db:push` để tạo cấu trúc từ schema. Kiểm tra các thay đổi Prisma đề xuất trước khi áp dụng lên database có dữ liệu.
 
 Với database KTX đang có dữ liệu, chạy `npm --prefix backend run db:repair` để bổ sung các cột `trangThaiNoiTru`, `role` còn thiếu và các bảng tạm trú, y tế. Script `backend/prisma/sql/align-existing-database.sql` giữ các bảng và bản ghi hiện có; vai trò được lấy từ `USER_ACCOUNT` nếu có, trạng thái nội trú được backfill dựa trên hợp đồng `ACTIVE`. Các trạng thái tạm trú do phiên bản cũ lưu trong `SINH_VIEN` được chuyển sang `DANG_KY_TAM_TRU` khi tìm thấy hợp đồng đang hoạt động đã thanh toán đủ. Chạy lại script sẽ không ghi đè trạng thái tạm trú đã chuyển. Các bảng y tế bật Row Level Security và được truy cập qua backend.
@@ -126,6 +128,8 @@ npm install ten_thu_vien --legacy-peer-deps
 ```
 
 ## Chạy và build project
+
+Vai trò nhà cung cấp dịch vụ đã được gỡ khỏi hệ thống. Chạy `npm --prefix backend run db:remove-service-provider` để xóa tài khoản thuộc vai trò này, quyền theo tòa và token đặt lại mật khẩu trong cơ sở dữ liệu hiện có. Lệnh giữ hồ sơ nhân viên và các đăng ký dịch vụ, đồng thời gỡ liên kết tài khoản đã xóa. Sau đó chạy `npm --prefix backend run db:generate` và khởi động lại backend. Nếu tài khoản đang được tham chiếu bởi bản ghi kiểm toán bắt buộc, giao dịch sẽ hoàn tác để giữ dữ liệu lịch sử.
 
 Chạy `npm install --legacy-peer-deps` tại thư mục gốc và `npm --prefix backend install --legacy-peer-deps` để cài thư viện cho cả frontend và backend.
 

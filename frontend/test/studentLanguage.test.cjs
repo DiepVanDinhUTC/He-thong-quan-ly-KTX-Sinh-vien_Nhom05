@@ -22,7 +22,6 @@ const bundle = buildSync({
       import DormitoryRules from './src/components/DormitoryRules';
       import MyRoom from './src/pages/MyRoom';
       import RoomRegistration from './src/pages/RoomRegistration';
-      import ServiceRegistration from './src/pages/ServiceRegistration';
       import BillPayment from './src/pages/BillPayment';
       import TicketReport from './src/pages/TicketReport';
       import MilitaryStudentStay from './src/pages/MilitaryStudentStay';
@@ -32,7 +31,7 @@ const bundle = buildSync({
       export { translateStudentText, roomTypes };
       export function render(screen, scoped = true) {
         const store = configureStore({ reducer: () => ({ auth: { user: { role: 'STUDENT', hoTen: 'Nguyễn An', maSV: 'SV001' } } }) });
-        const screens = { layout: <StudentLayout />, portal: <StudentPortal />, feedback: <StudentFeedback />, rules: <DormitoryRules />, select: <StudentLanguageSelect />, room: <MyRoom />, registration: <RoomRegistration />, services: <ServiceRegistration />, bills: <BillPayment />, repairs: <TicketReport />, military: <MilitaryStudentStay />, login: <LoginPortal />, recovery: <ForgotPassword /> };
+        const screens = { layout: <StudentLayout />, portal: <StudentPortal />, feedback: <StudentFeedback />, rules: <DormitoryRules />, select: <StudentLanguageSelect />, room: <MyRoom />, registration: <RoomRegistration />, bills: <BillPayment />, repairs: <TicketReport />, military: <MilitaryStudentStay />, login: <LoginPortal />, recovery: <ForgotPassword /> };
         return renderToStaticMarkup(<Provider store={store}><StaticRouter location='/student-portal'>{scoped ? <StudentLanguageProvider>{screens[screen]}</StudentLanguageProvider> : screens[screen]}</StaticRouter></Provider>);
       }
     `,
@@ -72,7 +71,7 @@ test('Vietnamese defaults work with missing, invalid or blocked storage', () => 
 
 test('all student workflows render English labels without requiring API responses', () => {
   global.localStorage = { getItem: () => 'en' };
-  for (const [screen, text] of Object.entries({ room: 'My room', registration: 'Dormitory accommodation application', services: 'Dormitory service registration', bills: 'Invoices &amp; payments', repairs: 'Issue category', military: 'My defence education course', login: 'Sign in', recovery: 'Student password recovery' })) {
+  for (const [screen, text] of Object.entries({ room: 'My room', registration: 'Dormitory accommodation application', bills: 'Invoices &amp; payments', repairs: 'Issue category', military: 'My defence education course', login: 'Sign in', recovery: 'Student password recovery' })) {
     assert.ok(render(screen).includes(text), `${screen} should display ${text}`);
   }
 });

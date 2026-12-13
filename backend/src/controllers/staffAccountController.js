@@ -9,8 +9,7 @@ const MANAGED_ROLES = [
     'BUILDING_MANAGER',
     'SECURITY',
     'MILITARY_OFFICER',
-    'MEDICAL_OFFICER',
-    'SERVICE_PROVIDER'
+    'MEDICAL_OFFICER'
 ];
 
 const employeeSelect = {

@@ -16,7 +16,6 @@ const employeeActors = [
     { username: 'actor.security', role: 'SECURITY', maNhanVien: 'NVTEST008', hoTen: 'Bùi Văn Hùng', chucVu: 'Trật tự - trị an' },
     { username: 'actor.military_officer', role: 'MILITARY_OFFICER', maNhanVien: 'NVTEST009', hoTen: 'Đỗ Quang Minh', chucVu: 'Quản lý quân sự' },
     { username: 'actor.medical_officer', role: 'MEDICAL_OFFICER', maNhanVien: 'NVTEST010', hoTen: 'Ngô Thu Trang', chucVu: 'Cán bộ y tế' },
-    { username: 'actor.service_provider', role: 'SERVICE_PROVIDER', maNhanVien: 'NVTEST011', hoTen: 'Phan Hữu Thành', chucVu: 'Nhà cung cấp dịch vụ' }
 ];
 
 const studentNames = [

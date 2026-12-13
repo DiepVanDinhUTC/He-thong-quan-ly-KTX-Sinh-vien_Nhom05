@@ -21,7 +21,7 @@ async function main() {
             ? 'STUDENT'
             : [
                 'BUILDING_MANAGER', 'ACCOUNTANT', 'FACILITIES_MANAGER', 'SECURITY', 'TREASURER',
-                'ARCHIVIST', 'SERVICE_PROVIDER', 'MILITARY_OFFICER', 'MEDICAL_OFFICER', 'ADMIN'
+                'ARCHIVIST', 'BOARD_DEPUTY', 'MILITARY_OFFICER', 'MEDICAL_OFFICER', 'ADMIN'
             ][sequence - 1];
         currentFixtureStep = `user ${username}`;
         users.push(await prisma.user.upsert({
@@ -66,7 +66,7 @@ async function main() {
         currentFixtureStep = `employee T10NV${suffix}`;
         const roles = [
             'Quản lý tòa nhà', 'Kế toán', 'Cơ sở vật chất', 'Trật tự - trị an', 'Thủ quỹ',
-            'Hồ sơ lưu trữ', 'Nhà cung cấp dịch vụ', 'Cán bộ Quản lý quân sự', 'Cán bộ y tế', 'Quản trị viên kiểm thử'
+            'Hồ sơ lưu trữ', 'Phó phòng', 'Cán bộ Quản lý quân sự', 'Cán bộ y tế', 'Quản trị viên kiểm thử'
         ];
         employees.push(await prisma.nhanVien.upsert({
             where: { maNhanVien: `T10NV${suffix}` },

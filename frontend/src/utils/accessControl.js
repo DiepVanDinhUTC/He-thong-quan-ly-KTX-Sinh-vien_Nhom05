@@ -14,7 +14,7 @@ export const rolePermissions = {
   '/assets': ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'],
   '/meter-readings': ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'],
   '/contracts': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'ARCHIVIST', 'BUILDING_MANAGER', 'ADMIN'],
-  '/tickets': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'FACILITIES_MANAGER', 'BUILDING_MANAGER', 'SERVICE_PROVIDER', 'ADMIN'],
+  '/tickets': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'],
   '/student-feedbacks': ['FACILITIES_MANAGER'],
   '/room-housekeeping': ['FACILITIES_MANAGER'],
   '/financial-dashboard': financialReadRoles,
@@ -28,10 +28,9 @@ export const rolePermissions = {
   '/my-room': ['STUDENT', 'MILITARY_STUDENT'],
   '/military-stay': ['STUDENT', 'MILITARY_STUDENT'],
   '/room-registration': ['STUDENT'],
-  '/service-registration': ['STUDENT', 'MILITARY_STUDENT'],
   '/ticket-report': ['STUDENT', 'MILITARY_STUDENT'],
   '/bill-payment': ['STUDENT', 'MILITARY_STUDENT'],
-  '/self-service': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'BUILDING_MANAGER', 'SERVICE_PROVIDER', 'ADMIN'],
+  '/self-service': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'BUILDING_MANAGER', 'ADMIN'],
   '/security-medical': ['SECURITY', 'MEDICAL_OFFICER', 'ADMIN'],
   '/medical': ['MEDICAL_OFFICER', 'ADMIN'],
   '/security': ['SECURITY', 'ADMIN'],
@@ -70,7 +69,6 @@ export const homeForRole = (role) => ({
   SECURITY: '/security',
   MILITARY_OFFICER: '/military-management',
   MEDICAL_OFFICER: '/medical',
-  SERVICE_PROVIDER: '/self-service',
   ADMIN: '/',
 }[role] || '/login');
 

@@ -1,11 +1,13 @@
 const prismaClient = require('../config/prisma');
 const getPrisma = () => prismaClient;
 const { SLA_HOURS_BY_PRIORITY, getSlaHours, getSlaDeadline, getTicketSla } = require('../services/ticketSla');
+const { syncTicketEquipment, equipmentTransaction } = require('../services/ticketEquipment');
 
 const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
 const PHOTO_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const CATEGORIES = new Set(['dien', 'nuoc', 'dieu-hoa', 'noi-that', 'khac']);
 const TICKET_SUMMARY = {
+    thietBi: { select: { maThietBi: true, tenThietBi: true, soLuong: true, trangThai: true } },
     phong: { select: { maPhong: true, soPhong: true, maToaNha: true, toaNha: { select: { tenToaNha: true } } } },
     sinhVien: { select: { maSV: true, hoTen: true, phone: true } },
     photos: { select: { id: true, kind: true, fileName: true, mimeType: true, createdAt: true } },
@@ -74,7 +76,6 @@ const ticketFilter = (req, extraWhere = {}) => {
     if (req.buildingScope !== null && req.buildingScope !== undefined) {
         where.phong = { maToaNha: { in: req.buildingScope } };
     }
-    if (req.user.role === 'SERVICE_PROVIDER') where.assignedProviderId = req.user.id;
     return where;
 };
 
@@ -83,6 +84,29 @@ const { currentMilitaryStayWhere } = require('../services/militaryStay');
 const createTicketController = ({ db = getPrisma, now = () => new Date() } = {}) => {
     const database = () => typeof db === 'function' ? db() : db;
     const serializeTicket = (ticket) => ({ ...ticket, sla: getTicketSla(ticket, now()) });
+    const currentRoom = async (dbClient, maSinhVien) => {
+        const militaryStay = await dbClient.militaryRoomAssignment.findFirst({
+            where: { maSinhVien, ...currentMilitaryStayWhere(now()) },
+            orderBy: { startsAt: 'desc' }, include: { phong: true }
+        });
+        const stay = militaryStay || await dbClient.hopDong.findFirst({
+            where: { maSinhVien, trangThai: { in: ['ACTIVE', 'PENDING_PAYMENT'] } },
+            orderBy: { ngayTao: 'desc' }, include: { phong: true }
+        });
+        if (!stay?.phong?.maPhong) throw new TicketError(403, 'Bạn chưa có phòng nội trú hoặc phòng GDQP đang hiệu lực.');
+        return stay.phong;
+    };
+    const updateTicket = async (dbClient, ticket, args, many = false) => {
+        const write = async (tx) => {
+            const result = await tx.maintenanceTicket[many ? 'updateMany' : 'update'](args);
+            if (ticket.maThietBi && (!many || result.count)) {
+                await syncTicketEquipment(tx, ticket.maThietBi, args.data.status === 'COMPLETED');
+                if (!many) result.thietBi = await tx.thietBiPhong.findUnique({ where: { maThietBi: ticket.maThietBi }, ...TICKET_SUMMARY.thietBi });
+            }
+            return result;
+        };
+        return ticket.maThietBi ? equipmentTransaction(dbClient, write) : write(dbClient);
+    };
     const getPriority = (value, fallback = 'MEDIUM') => {
         const priority = value == null ? fallback : value;
         if (typeof priority !== 'string' || !Object.hasOwn(SLA_HOURS_BY_PRIORITY, priority)) {
@@ -103,9 +127,6 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
         if (req.buildingScope !== null && req.buildingScope !== undefined && !req.buildingScope.includes(ticket.phong.maToaNha)) {
             throw new TicketError(404, 'Không tìm thấy yêu cầu sửa chữa trong tòa nhà được phân công.');
         }
-        if (req.user.role === 'SERVICE_PROVIDER' && ticket.assignedProviderId !== req.user.id) {
-            throw new TicketError(404, 'Yêu cầu chưa được phân công cho tài khoản này.');
-        }
         return ticket;
     };
 
@@ -120,6 +141,16 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
     };
 
     return {
+        roomEquipment: handle(async (req, res, dbClient) => {
+            if (!req.user.maSV) throw new TicketError(403, 'Tài khoản chưa liên kết hồ sơ sinh viên.');
+            const phong = await currentRoom(dbClient, req.user.maSV);
+            const equipment = await dbClient.thietBiPhong.findMany({
+                where: { maPhong: phong.maPhong },
+                select: { maThietBi: true, tenThietBi: true, soLuong: true, trangThai: true },
+                orderBy: { tenThietBi: 'asc' }
+            });
+            res.json({ success: true, phong: { maPhong: phong.maPhong, soPhong: phong.soPhong }, equipment });
+        }),
         list: handle(async (req, res, dbClient) => {
             const tickets = await dbClient.maintenanceTicket.findMany({
                 where: ticketFilter(req), include: TICKET_SUMMARY, orderBy: { createdAt: 'desc' }
@@ -154,10 +185,10 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
                 ratingNote = validateText(req.body.ratingNote, 'Nhận xét đánh giá', 1000);
             }
             const acceptedAt = now();
-            const result = await dbClient.maintenanceTicket.updateMany({
+            const result = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id, maSinhVien: req.user.maSV, status: 'WAITING_ACCEPTANCE' },
                 data: { status: 'COMPLETED', rating, ratingNote, studentAcceptedAt: acceptedAt, completedAt: acceptedAt }
-            });
+            }, true);
             if (!result.count) throw new TicketError(409, 'Yêu cầu vừa được cập nhật. Hãy tải lại trạng thái mới nhất.');
             const updated = await loadTicket(req, true);
             res.json({ success: true, ticket: serializeTicket(updated) });
@@ -171,10 +202,10 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             }
             if (req.body.inspected !== true) throw new TicketError(400, 'Hãy xác nhận bạn đã kiểm tra thực tế kết quả sửa chữa.');
             const reason = validateText(req.body.reason, 'Lý do yêu cầu sửa lại', 1000, 3);
-            const result = await dbClient.maintenanceTicket.updateMany({
+            const result = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id, maSinhVien: req.user.maSV, status: 'WAITING_ACCEPTANCE' },
                 data: { status: 'IN_PROGRESS', studentReworkNote: reason, studentReworkAt: now(), resolvedAt: null }
-            });
+            }, true);
             if (!result.count) throw new TicketError(409, 'Yêu cầu vừa được cập nhật. Hãy tải lại trạng thái mới nhất.');
             const updated = await loadTicket(req, true);
             res.json({ success: true, ticket: serializeTicket(updated) });
@@ -193,28 +224,35 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             const title = validateText(req.body.title, 'Tên sự cố', 160, 3);
             const description = validateText(req.body.description, 'Mô tả', 2000, 5);
             const photos = parsePhotos(req.body.photos, 'INITIAL');
-            const militaryStay = await dbClient.militaryRoomAssignment.findFirst({
-                where: { maSinhVien: req.user.maSV, ...currentMilitaryStayWhere(createdAt) },
-                orderBy: { startsAt: 'desc' }, include: { phong: true }
-            });
-            const contract = militaryStay || await dbClient.hopDong.findFirst({
-                where: { maSinhVien: req.user.maSV, trangThai: { in: ['ACTIVE', 'PENDING_PAYMENT'] } },
-                orderBy: { ngayTao: 'desc' }, include: { phong: true }
-            });
-            if (!contract?.phong?.maPhong) throw new TicketError(403, 'Bạn chưa có phòng nội trú hoặc phòng GDQP đang hiệu lực.');
-            const ticket = await dbClient.maintenanceTicket.create({
-                data: {
-                    maSinhVien: req.user.maSV,
-                    maPhong: contract.phong.maPhong,
-                    category, title, description,
-                    priority,
-                    slaHours,
-                    createdAt,
-                    slaDeadlineAt: getSlaDeadline(createdAt, priority),
-                    photos: { create: photos }
-                },
-                include: TICKET_SUMMARY
-            });
+            const maThietBi = req.body.maThietBi == null || req.body.maThietBi === ''
+                ? null : validateText(req.body.maThietBi, 'Thiết bị', 36);
+            const create = async (tx) => {
+                const phong = await currentRoom(tx, req.user.maSV);
+                if (maThietBi) {
+                    const equipment = await tx.thietBiPhong.findFirst({ where: { maThietBi, maPhong: phong.maPhong } });
+                    if (!equipment) throw new TicketError(400, 'Thiết bị không thuộc phòng hiện tại. Hãy tải lại danh sách thiết bị.');
+                }
+                const created = await tx.maintenanceTicket.create({
+                    data: {
+                        maSinhVien: req.user.maSV,
+                        maPhong: phong.maPhong,
+                        maThietBi,
+                        category, title, description,
+                        priority,
+                        slaHours,
+                        createdAt,
+                        slaDeadlineAt: getSlaDeadline(createdAt, priority),
+                        photos: { create: photos }
+                    },
+                    include: TICKET_SUMMARY
+                });
+                if (maThietBi) {
+                    await syncTicketEquipment(tx, maThietBi);
+                    created.thietBi = await tx.thietBiPhong.findUnique({ where: { maThietBi }, ...TICKET_SUMMARY.thietBi });
+                }
+                return created;
+            };
+            const ticket = maThietBi ? await equipmentTransaction(dbClient, create) : await create(dbClient);
             res.status(201).json({ success: true, ticket: serializeTicket(ticket) });
         }),
         approve: handle(async (req, res, dbClient) => {
@@ -223,7 +261,7 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             const priority = getPriority(req.body.priority, ticket.priority || 'MEDIUM');
             const slaHours = getSlaHours(priority);
             const createdAt = ticket.createdAt || now();
-            const updated = await dbClient.maintenanceTicket.update({
+            const updated = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id },
                 data: {
                     status: 'APPROVED',
@@ -241,20 +279,9 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             const ticket = await loadTicket(req);
             if (ticket.status !== 'PENDING') throw new TicketError(409, 'Chỉ có thể từ chối yêu cầu đang chờ tiếp nhận.');
             const rejectionReason = validateText(req.body.reason, 'Lý do từ chối', 500, 3);
-            const updated = await dbClient.maintenanceTicket.update({
+            const updated = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id }, data: { status: 'REJECTED', rejectionReason, approvedById: req.user.id }, include: TICKET_SUMMARY
             });
-            res.json({ success: true, ticket: serializeTicket(updated) });
-        }),
-        assign: handle(async (req, res, dbClient) => {
-            const ticket = await loadTicket(req);
-            if (!['APPROVED', 'SCHEDULED'].includes(ticket.status)) throw new TicketError(409, 'Chỉ phân công yêu cầu đã được duyệt.');
-            const providerId = validateText(req.body.providerId, 'Tài khoản nhà cung cấp', 36);
-            const provider = await dbClient.user.findUnique({ where: { id: providerId }, select: { id: true, role: true, isActive: true } });
-            if (!provider || provider.role !== 'SERVICE_PROVIDER' || !provider.isActive) throw new TicketError(400, 'Tài khoản nhà cung cấp không hợp lệ.');
-            const access = await dbClient.userBuildingAccess.findFirst({ where: { userId: providerId, maToaNha: ticket.phong.maToaNha } });
-            if (!access) throw new TicketError(400, 'Nhà cung cấp chưa được phân công vào tòa nhà của yêu cầu.');
-            const updated = await dbClient.maintenanceTicket.update({ where: { id: ticket.id }, data: { assignedProviderId: providerId }, include: TICKET_SUMMARY });
             res.json({ success: true, ticket: serializeTicket(updated) });
         }),
         schedule: handle(async (req, res, dbClient) => {
@@ -263,7 +290,7 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             const appointmentAt = new Date(req.body.appointmentAt);
             if (Number.isNaN(appointmentAt.getTime()) || appointmentAt <= now()) throw new TicketError(400, 'Lịch hẹn phải là thời điểm hợp lệ trong tương lai.');
             const appointmentNote = req.body.note == null ? null : validateText(req.body.note, 'Ghi chú lịch hẹn', 500);
-            const updated = await dbClient.maintenanceTicket.update({
+            const updated = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id }, data: { status: 'SCHEDULED', appointmentAt, appointmentNote }, include: TICKET_SUMMARY
             });
             res.json({ success: true, ticket: serializeTicket(updated) });
@@ -272,7 +299,7 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             const ticket = await loadTicket(req);
             if (!['SCHEDULED', 'IN_PROGRESS'].includes(ticket.status)) throw new TicketError(409, 'Yêu cầu phải được lên lịch trước khi cập nhật tiến độ.');
             const progressNote = validateText(req.body.note, 'Nội dung cập nhật tiến độ', 2000, 3);
-            const updated = await dbClient.maintenanceTicket.update({
+            const updated = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id }, data: { status: 'IN_PROGRESS', progressNote }, include: TICKET_SUMMARY
             });
             res.json({ success: true, ticket: serializeTicket(updated) });
@@ -282,7 +309,7 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             if (!['SCHEDULED', 'IN_PROGRESS'].includes(ticket.status)) throw new TicketError(409, 'Yêu cầu chưa ở trạng thái có thể nghiệm thu.');
             const progressNote = validateText(req.body.note, 'Ghi chú nghiệm thu', 2000, 3);
             const photos = parsePhotos(req.body.photos, 'COMPLETION');
-            const updated = await dbClient.maintenanceTicket.update({
+            const updated = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id },
                 data: { status: 'WAITING_ACCEPTANCE', progressNote, resolvedAt: now(), photos: { create: photos } }, include: TICKET_SUMMARY
             });
@@ -363,7 +390,7 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
             if (ticket.status !== 'WAITING_ACCEPTANCE' || !ticket.photos.some((photo) => photo.kind === 'COMPLETION')) {
                 throw new TicketError(409, 'Cần có ảnh nghiệm thu trước khi xác nhận hoàn thành.');
             }
-            const updated = await dbClient.maintenanceTicket.update({
+            const updated = await updateTicket(dbClient, ticket, {
                 where: { id: ticket.id },
                 data: { status: 'COMPLETED', completedAt: now(), resolvedAt: ticket.resolvedAt || now() },
                 include: TICKET_SUMMARY
