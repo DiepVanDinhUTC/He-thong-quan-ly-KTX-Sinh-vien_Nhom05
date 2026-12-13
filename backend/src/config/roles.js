@@ -81,8 +81,8 @@ const ROLE_PERMISSIONS = Object.freeze({
         'archive-rooms:read', 'archive-rooms:assign', 'archive-rooms:move',
         'residents:read', 'security:violation:read'
     ]),
-    [ROLES.ACCOUNTANT]: Object.freeze(['dashboard:read', 'billing:read', 'billing:manage']),
-    [ROLES.TREASURER]: Object.freeze(['dashboard:read', 'billing:read', 'billing:manage']),
+    [ROLES.ACCOUNTANT]: Object.freeze(['dashboard:read', 'billing:read', 'billing:manage', 'billing:generate', 'billing:request', 'billing:review']),
+    [ROLES.TREASURER]: Object.freeze(['dashboard:read', 'billing:read', 'billing:manage', 'billing:collect', 'billing:execute', 'billing:cash-close']),
     [ROLES.FACILITIES_MANAGER]: Object.freeze(['dashboard:read', 'rooms:read', 'rooms:write', 'utilities:read', 'utilities:write', 'tickets:read', 'tickets:approve', 'tickets:schedule', 'tickets:update', 'tickets:complete', 'tickets:assess-compensation', 'feedback:read', 'housekeeping:read', 'housekeeping:create', 'housekeeping:update']),
     [ROLES.BUILDING_MANAGER]: Object.freeze(['dashboard:read', 'students:read', 'rooms:read', 'rooms:write', 'utilities:read', 'utilities:write', 'services:read', 'services:update', 'contracts:read', 'contracts:update', 'applications:decide', 'tickets:read', 'tickets:approve', 'tickets:schedule', 'tickets:assess-compensation']),
     [ROLES.SECURITY]: Object.freeze([
