@@ -66,20 +66,16 @@ exports.createApplication = async (req, res) => {
             const application = await tx.dangKyKTX.create({
                 data: { maSinhVien: student.maSV, maPhongYeuCau, loaiPhongYeuCau, trangThai: 'PENDING' }
             });
-            if (!isPriorityStudent(student)) return { application, contract: null };
-
             const contract = await approveApplication(tx, {
-                maDangKy: application.maDangKy, maPhong: maPhongYeuCau, autoApproved: true,
-                ...defaultContractTerms(requestedRoom)
+                maDangKy: application.maDangKy, maPhong: maPhongYeuCau,
+                priorityPayment: isPriorityStudent(student), ...terms
             });
             return { application: { ...application, trangThai: 'APPROVED' }, contract };
         }, { isolationLevel: 'Serializable' });
 
         return res.status(201).json({
-            success: true, data: result.application, contract: result.contract, autoApproved: Boolean(result.contract),
-            message: result.contract
-                ? 'Đơn diện ưu tiên đã được tự động duyệt. Vui lòng thanh toán hợp đồng nháp trong vòng 30 phút.'
-                : 'Đã gửi nguyện vọng nội trú. Đơn đang chờ Phòng Chăm sóc người học xác nhận.'
+            success: true, data: result.application, contract: result.contract, autoApproved: true,
+            message: 'Đăng ký thành công. Hợp đồng nháp đã được tạo; vui lòng thanh toán để hoàn tất thủ tục nội trú.'
         });
     } catch (error) {
         if (error.code === 'P2034') return res.status(409).json({ success: false, message: 'Phòng hoặc đơn đăng ký vừa được cập nhật đồng thời. Vui lòng thử lại.' });
