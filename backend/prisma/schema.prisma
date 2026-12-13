@@ -232,8 +232,10 @@ model ThietBiPhong {
   trangThai   String   @default("TOT") @db.VarChar(20)
   ghiChu      String?  @db.VarChar(255)
   ngayCapNhat DateTime @updatedAt
+  trangThaiTruocBaoHong String? @db.VarChar(20)
 
   phong Phong @relation(fields: [maPhong], references: [maPhong], onDelete: NoAction, onUpdate: NoAction)
+  maintenanceTickets MaintenanceTicket[]
 
   @@index([maPhong])
   @@map("THIET_BI_PHONG")
@@ -506,6 +508,7 @@ model MaintenanceTicket {
   maSinhVien         String    @db.VarChar(20)
   // The room code remains a string key to match the existing Phong model.
   maPhong            String
+  maThietBi          String?   @db.VarChar(36)
   category           String    @db.VarChar(50)
   title              String    @db.VarChar(160)
   description        String    @db.VarChar(2000)
@@ -515,7 +518,6 @@ model MaintenanceTicket {
   slaDeadlineAt      DateTime
   slaBreachedAt      DateTime?
   resolvedAt         DateTime?
-  assignedProviderId String?   @db.VarChar(36)
   approvedById       String?   @db.VarChar(36)
   appointmentAt      DateTime?
   appointmentNote    String?   @db.VarChar(500)
@@ -532,6 +534,7 @@ model MaintenanceTicket {
 
   sinhVien         SinhVien            @relation(fields: [maSinhVien], references: [maSV], onDelete: NoAction, onUpdate: NoAction)
   phong            Phong               @relation(fields: [maPhong], references: [maPhong], onDelete: NoAction, onUpdate: NoAction)
+  thietBi          ThietBiPhong?        @relation(fields: [maThietBi], references: [maThietBi], onDelete: NoAction, onUpdate: NoAction)
   photos           TicketPhoto[]
   compensationItem MonthlyInvoiceItem?
   financialTransactions FinancialTransaction[]
@@ -539,7 +542,7 @@ model MaintenanceTicket {
   @@index([status, createdAt])
   @@index([status, slaDeadlineAt])
   @@index([maPhong, status])
-  @@index([assignedProviderId, status])
+  @@index([maThietBi, status])
   @@map("MAINTENANCE_TICKET")
 }
 

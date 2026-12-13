@@ -4,7 +4,7 @@ const { createTicketController, parsePhotos } = require('../src/controllers/tick
 
 const pngData = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString('base64');
 const makeTicket = (overrides = {}) => ({
-    id: 'ticket-1', status: 'PENDING', assignedProviderId: null,
+    id: 'ticket-1', status: 'PENDING',
     phong: { maPhong: 'P101', maToaNha: 'A1' }, photos: [], ...overrides
 });
 
@@ -61,9 +61,8 @@ test('facilities staff can schedule an approved ticket for a future appointment'
     assert.equal(past.res.statusCode, 400);
 });
 
-test('service providers can only see tickets assigned to their account', async () => {
-    const { res } = await invoke('detail', { role: 'SERVICE_PROVIDER', id: 'provider-2' });
-    assert.equal(res.statusCode, 404);
+test('provider assignment is no longer exposed by the ticket controller', () => {
+    assert.equal(createTicketController({ db: {} }).assign, undefined);
 });
 
 test('completion requires an in-progress ticket, a note, and a valid evidence image', async () => {

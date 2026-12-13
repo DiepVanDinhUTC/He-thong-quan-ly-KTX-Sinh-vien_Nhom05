@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BedDouble, Building, ChevronDown, Home, LockKeyhole,
-  LogOut, Mail, MessageSquare, PackageCheck, Receipt, Shield, UserRound, Wrench, X,
+  LogOut, Mail, MessageSquare, Receipt, Shield, UserRound, Wrench, X,
 } from 'lucide-react';
 import { authApi } from '../services/authApi';
 import StudentNotificationBell from './StudentNotificationBell';
@@ -128,14 +128,13 @@ const StudentLayout = () => {
     { to: '/student-portal', label: t("Trang chủ"), Icon: Home, end: true },
     { to: '/my-room', label: t("Phòng ở"), Icon: BedDouble },
     ...(isMilitaryLearner(authenticatedUser) ? [{ to: '/military-stay', label: 'GDQP', Icon: Shield }] : []),
-    { to: '/service-registration', label: t("Dịch vụ"), Icon: PackageCheck },
     { to: '/bill-payment', label: t("Hóa đơn"), Icon: Receipt },
     { to: '/ticket-report', label: t("Báo hỏng"), Icon: Wrench },
     { to: '/student-feedback', label: t("Góp ý"), Icon: MessageSquare },
   ];
 
   return (
-    <div className="flex h-screen min-h-0 overflow-hidden bg-slate-50 text-slate-800">
+    <div className="fixed inset-0 flex min-h-0 overflow-hidden bg-slate-50 text-slate-800">
       <aside className="hidden h-full min-h-0 w-64 shrink-0 flex-col border-r bg-white px-4 py-4 md:flex">
         <Link to="/student-portal" className="mb-5 flex shrink-0 items-center gap-3 rounded-xl px-2 py-2" aria-label={t("Cổng sinh viên KTX")}>
           <span className="rounded-xl bg-blue-900 p-2.5 text-white"><Building className="h-5 w-5" /></span>
@@ -146,7 +145,6 @@ const StudentLayout = () => {
           {student?.role === 'STUDENT' && <NavLink to="/room-registration" className={navLinkClass}><Building className="h-5 w-5 shrink-0" />{t("Đăng ký nội trú")}</NavLink>}
           <NavLink to="/my-room" className={navLinkClass}><BedDouble className="h-5 w-5 shrink-0" />{student?.role === 'MILITARY_STUDENT' && !authenticatedUser?.currentContract ? t("Tra cứu phòng") : t("Phòng ở & yêu cầu")}</NavLink>
           {isMilitaryLearner(authenticatedUser) && <NavLink to="/military-stay" className={navLinkClass}><Shield className="h-5 w-5 shrink-0" />{t("Đợt học GDQP")}</NavLink>}
-          <NavLink to="/service-registration" className={navLinkClass}><PackageCheck className="h-5 w-5 shrink-0" />{t("Đăng ký dịch vụ")}</NavLink>
           <NavLink to="/bill-payment" className={navLinkClass}><Receipt className="h-5 w-5 shrink-0" />{t("Hóa đơn & thanh toán")}</NavLink>
           <NavLink to="/ticket-report" className={navLinkClass}><Wrench className="h-5 w-5 shrink-0" />{t("Báo hỏng CSVC")}</NavLink>
           {/* Đã thêm mục Góp ý phản ánh ở Sidebar */}
@@ -176,7 +174,7 @@ const StudentLayout = () => {
           </div>
         </header>
         {message.text && !profileModal && <div role="status" className={`fixed right-4 top-4 z-40 rounded-lg px-4 py-3 text-sm shadow-lg ${message.type === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`}>{t(message.text)}</div>}
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <Outlet />
         </main>
         <StudentChatbot key={`${authenticatedUser?.maSV || authenticatedUser?.username || ''}:${adminTestAccount || ''}:${authToken || ''}`} />

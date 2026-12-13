@@ -27,7 +27,6 @@ const SystemSettings = lazy(() => import('./pages/SystemSettings'));
 import StudentLayout from './components/StudentLayout';
 const MyRoom = lazy(() => import('./pages/MyRoom'));
 const MilitaryStudentStay = lazy(() => import('./pages/MilitaryStudentStay'));
-const ServiceRegistration = lazy(() => import('./pages/ServiceRegistration'));
 const SelfServiceManagement = lazy(() => import('./pages/SelfServiceManagement'));
 const SecurityMedicalManagement = lazy(() => import('./pages/SecurityMedicalManagement'));
 const SecurityHome = lazy(() => import('./pages/SecurityHome'));
@@ -81,7 +80,6 @@ function App() {
         <Route path="/military-stay" element={<MilitaryStudentStay />} />
         <Route path="/room-registration" element={<RequireRole allowedRoles={rolePermissions['/room-registration']}><RoomRegistration /></RequireRole>} />
         <Route path="/housing-requests" element={<Navigate to="/my-room" replace />} />
-        <Route path="/service-registration" element={<RequireRole allowedRoles={rolePermissions['/service-registration']}><ServiceRegistration /></RequireRole>} />
         <Route path="/ticket-report" element={<TicketReport />} />
         <Route path="/bill-payment" element={<BillPayment />} />
         {/* Đã thêm Route cho trang Góp ý / Phản ánh */}

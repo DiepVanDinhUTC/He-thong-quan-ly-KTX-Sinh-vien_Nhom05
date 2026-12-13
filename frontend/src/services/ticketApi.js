@@ -5,6 +5,7 @@ export const ticketApi = {
   detail: async (id) => (await api.get(`/tickets/${encodeURIComponent(id)}`)).data,
   create: async (data) => (await api.post('/tickets', data)).data,
   mine: async () => (await api.get('/tickets/mine')).data,
+  roomEquipment: async () => (await api.get('/tickets/room-equipment')).data,
   mineDetail: async (id) => (await api.get(`/tickets/mine/${encodeURIComponent(id)}`)).data,
   studentAccept: async (id, rating, ratingNote, inspected) => (await api.patch(`/tickets/mine/${encodeURIComponent(id)}/acceptance`, { rating, ratingNote, inspected })).data,
   studentRequestRework: async (id, reason, inspected) => (await api.patch(`/tickets/mine/${encodeURIComponent(id)}/request-rework`, { reason, inspected })).data,

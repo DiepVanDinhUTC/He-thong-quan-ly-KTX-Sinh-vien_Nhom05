@@ -1,4 +1,5 @@
 const prisma = require('../config/prisma');
+const { syncTicketEquipment, equipmentTransaction } = require('../services/ticketEquipment');
 const { calculateContractRent } = require('../services/contractPricing');
 const { billRoomTransfer } = require('../services/roomTransferBilling');
 const { isPriorityStudent, sortByStudentPriority } = require('../services/studentPriority');
@@ -168,7 +169,13 @@ exports.getRooms = async (req, res) => {
             where,
             include: {
                 toaNha: { include: { khu: true } },
-                thietBis: true,
+                thietBis: facilitiesOnly ? true : { include: {
+                    maintenanceTickets: {
+                        select: { id: true, status: true, title: true, createdAt: true },
+                        orderBy: { createdAt: 'desc' }, take: 3
+                    },
+                    _count: { select: { maintenanceTickets: true } }
+                } },
                 ...(facilitiesOnly ? {} : roomMemberRelations)
             },
             orderBy: { soPhong: 'asc' }
@@ -180,7 +187,8 @@ exports.getRooms = async (req, res) => {
                 soLuong: item.soLuong,
                 trangThai: item.trangThai,
                 ghiChu: item.ghiChu,
-                ngayCapNhat: item.ngayCapNhat
+                ngayCapNhat: item.ngayCapNhat,
+                ...(!facilitiesOnly ? { maintenanceTickets: item.maintenanceTickets || [], ticketCount: item._count?.maintenanceTickets || 0 } : {})
             }));
             const occupancy = facilitiesOnly ? {} : getRoomOccupancy(room);
             return {
@@ -337,9 +345,13 @@ exports.updateFacility = async (req, res) => {
     try {
         const facility = await prisma.thietBiPhong.findFirst({ where: { maThietBi: req.params.id, maPhong: req.params.maPhong }, select: { maThietBi: true } });
         if (!facility) return res.status(404).json({ success: false, message: 'Không tìm thấy thiết bị trong phòng.' });
-        const data = await prisma.thietBiPhong.update({
-            where: { maThietBi: facility.maThietBi },
-            data: { tenThietBi: req.body.tenThietBi.trim(), soLuong: Number(req.body.soLuong), trangThai: req.body.trangThai, ghiChu: req.body.ghiChu?.trim() || null }
+        const data = await equipmentTransaction(prisma, async (tx) => {
+            await tx.thietBiPhong.update({
+                where: { maThietBi: facility.maThietBi },
+                data: { tenThietBi: req.body.tenThietBi.trim(), soLuong: Number(req.body.soLuong), trangThai: req.body.trangThai, trangThaiTruocBaoHong: req.body.trangThai, ghiChu: req.body.ghiChu?.trim() || null }
+            });
+            await syncTicketEquipment(tx, facility.maThietBi);
+            return tx.thietBiPhong.findUnique({ where: { maThietBi: facility.maThietBi } });
         });
         return res.status(200).json({ success: true, data, message: 'Đã cập nhật thiết bị.' });
     } catch (error) {
@@ -353,6 +365,7 @@ exports.deleteFacility = async (req, res) => {
         if (!result.count) return res.status(404).json({ success: false, message: 'Không tìm thấy thiết bị trong phòng.' });
         return res.status(200).json({ success: true, message: 'Đã xóa thiết bị khỏi danh sách phòng.' });
     } catch (error) {
+        if (error.code === 'P2003') return res.status(409).json({ success: false, message: 'Thiết bị đã có lịch sử báo hỏng. Hãy cập nhật thông tin thay vì xóa để giữ lịch sử sửa chữa.' });
         return res.status(500).json({ success: false, message: 'Không thể xóa thiết bị.', error: error.message });
     }
 };

@@ -17,7 +17,6 @@ const ROLE_LABELS = {
   SECURITY: 'Trật tự, trị an',
   MILITARY_OFFICER: 'Quản lý quân sự',
   MEDICAL_OFFICER: 'Cán bộ y tế',
-  SERVICE_PROVIDER: 'Nhà cung cấp dịch vụ',
 };
 
 const SCOPED_ROLES = ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'SECURITY'];

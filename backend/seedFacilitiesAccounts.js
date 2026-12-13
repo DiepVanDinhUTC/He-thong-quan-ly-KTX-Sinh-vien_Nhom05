@@ -17,17 +17,7 @@ const accounts = [
         chucVu: `Nhân viên quản lý cơ sở vật chất - tòa ${building}`,
         cccd: `0999000000000000${String(index + 1).padStart(2, '0')}`,
         phone: `09000000${String(index + 1).padStart(2, '0')}`
-    })),
-    {
-        username: 'nhaxe.a5',
-        role: 'SERVICE_PROVIDER',
-        building: 'A5',
-        maNhanVien: 'NV-NHAXE-A5',
-        hoTen: 'Nhà cung cấp dịch vụ nhà xe A5',
-        chucVu: 'Nhà cung cấp dịch vụ - nhà xe A5',
-        cccd: '099900000000000007',
-        phone: '0900000007'
-    }
+    }))
 ];
 
 async function ensureEmployee(tx, account, userId) {
@@ -126,7 +116,7 @@ async function seedFacilitiesAccounts() {
 
 seedFacilitiesAccounts()
     .catch((error) => {
-        console.error('Không thể tạo tài khoản CSVC/nhà cung cấp:', error.message);
+        console.error('Không thể tạo tài khoản CSVC:', error.message);
         process.exitCode = 1;
     })
     .finally(() => prisma.$disconnect());

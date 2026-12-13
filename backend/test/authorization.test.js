@@ -90,9 +90,19 @@ test('the configured role set contains only the requested roles plus ADMIN', () 
     assert.deepEqual([...ROLES.KNOWN_ROLES].sort(), [
         'ACCOUNTANT', 'ADMIN', 'ARCHIVIST', 'BOARD_CHAIR', 'BOARD_DEPUTY',
         'BUILDING_MANAGER', 'FACILITIES_MANAGER', 'MEDICAL_OFFICER', 'MILITARY_OFFICER',
-        'MILITARY_STUDENT', 'SECURITY', 'SERVICE_PROVIDER', 'STUDENT', 'TREASURER'
+        'MILITARY_STUDENT', 'SECURITY', 'STUDENT', 'TREASURER'
     ].sort());
     assert.equal(ROLES.DIRECTOR, undefined);
+});
+
+test('retired provider accounts cannot authenticate with previously issued JWTs', async () => {
+    const db = createDb({ user: { findUnique: async () => ({ id: 'provider-1', role: 'SERVICE_PROVIDER', isActive: true }) } });
+    const result = await invoke(protectWith(db), request({ id: 'provider-1' }));
+    assert.equal(result.statusCode, 403);
+    assert.equal(result.calledNext, false);
+    for (const permission of ['tickets:read', 'tickets:update', 'tickets:complete', 'services:read', 'services:update']) {
+        assert.equal(ROLES.hasPermission('SERVICE_PROVIDER', permission), false);
+    }
 });
 
 test('board leaders have read-only student-record access', () => {
@@ -241,7 +251,7 @@ test('named permissions grant specialist access without granting management writ
         ['FACILITIES_MANAGER', 'tickets:approve', true],
         ['FACILITIES_MANAGER', 'tickets:schedule', true],
         ['FACILITIES_MANAGER', 'tickets:complete', true],
-        ['SERVICE_PROVIDER', 'tickets:update', true],
+        ['SERVICE_PROVIDER', 'tickets:update', false],
         ['SERVICE_PROVIDER', 'rooms:write', false],
         ['ARCHIVIST', 'students:update', true],
         ['BOARD_CHAIR', 'students:update', false],
