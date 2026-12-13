@@ -2,7 +2,12 @@
 import api from './api';
 
 export const paymentApi = {
+    cashBook: async () => (await api.get('/payments/cash-book')).data,
+    closeCash: async (data) => (await api.post('/payments/cash-closings', data)).data,
+    executeTransaction: async (id, data) => (await api.post(`/payments/ledger/${encodeURIComponent(id)}/execute`, data)).data,
     mine: async () => (await api.get('/payments/mine')).data,
+    contractInvoices: async (period) => (await api.get('/payments/contract-invoices', { params: period ? { period } : {} })).data,
+    collectContractInvoice: async (invoiceId, data) => (await api.post(`/payments/${encodeURIComponent(invoiceId)}/pay`, data)).data,
     monthlyInvoices: async (period) => (await api.get('/payments/monthly-invoices', { params: period ? { period } : {} })).data,
     generateMonthlyInvoices: async (data) => (await api.post('/payments/monthly-invoices/generate', data)).data,
     generateMilitaryInvoices: async (data) => (await api.post('/payments/military-invoices/generate', data)).data,

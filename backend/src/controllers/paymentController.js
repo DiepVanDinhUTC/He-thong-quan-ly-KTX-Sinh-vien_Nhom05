@@ -121,6 +121,45 @@ exports.getMyPayments = async (req, res) => {
     }
 };
 
+const createGetContractInvoices = ({ db = prisma, now = () => new Date() } = {}) => async (req, res) => {
+    const period = req.query.period ? parseBillingPeriod(req.query.period) : null;
+    if (req.query.period && !period) return res.status(400).json({ success: false, message: 'Kỳ hóa đơn phải có định dạng YYYY-MM.' });
+    try {
+        const contracts = await db.hopDong.findMany({
+            where: {
+                ...(req.buildingScope == null ? {} : { phong: { is: { maToaNha: { in: req.buildingScope } } } }),
+                OR: [
+                    { trangThai: 'PENDING_PAYMENT', hoaDons: { none: {} } },
+                    { hoaDons: { some: period ? { ngayThanhToan: { gte: period.start, lt: period.end } } : {} } }
+                ]
+            },
+            include: {
+                sinhVien: { select: { maSV: true, hoTen: true } },
+                phong: { select: { soPhong: true, maToaNha: true, toaNha: { select: { tenToaNha: true } } } },
+                hoaDons: { orderBy: { ngayThanhToan: 'desc' } }
+            },
+            orderBy: { ngayTao: 'desc' }
+        });
+        return res.json({ success: true, contractInvoices: contracts.map((contract) => {
+            const { hoaDons, ...details } = contract;
+            const dueAt = getContractInvoiceDueAt(contract);
+            return {
+                id: contract.maHopDong, invoiceType: 'CONTRACT', maSinhVien: contract.maSinhVien,
+                sinhVien: contract.sinhVien, hopDong: details, totalAmount: contract.tongTien,
+                status: hoaDons.length ? 'PAID' : 'UNPAID',
+                collectedAmount: hoaDons.reduce((sum, receipt) => sum + receipt.soTien, 0),
+                dueAt, isOverdue: !hoaDons.length && Boolean(dueAt && dueAt <= now()),
+                items: [{ id: contract.maHopDong, type: 'CONTRACT', amount: contract.tongTien, description: 'Phí hợp đồng lưu trú' }]
+            };
+        }) });
+    } catch (error) {
+        console.error(`[payments.contract-invoices] ${error.code || 'ERROR'}: ${error.message}`);
+        return res.status(500).json({ success: false, message: 'Không thể tải hóa đơn hợp đồng.' });
+    }
+};
+exports.createGetContractInvoices = createGetContractInvoices;
+exports.getContractInvoices = createGetContractInvoices();
+
 exports.getMonthlyInvoices = async (req, res) => {
     const period = req.query.period ? parseBillingPeriod(req.query.period) : null;
     if (req.query.period && !period) return res.status(400).json({ success: false, message: 'Kỳ hóa đơn phải có định dạng YYYY-MM.' });
@@ -165,6 +204,8 @@ exports.getMonthlyInvoices = async (req, res) => {
                 status: invoice.status === 'UNPAID' && invoice.totalAmount === 0 ? 'NO_CHARGE' : invoice.status,
                 refundedAmount: refundByInvoice.get(invoice.id)?.confirmed || 0,
                 pendingRefundAmount: refundByInvoice.get(invoice.id)?.pending || 0,
+                dueAt: getMonthlyInvoiceDueAt(invoice),
+                isOverdue: invoice.status === 'UNPAID' && getMonthlyInvoiceDueAt(invoice) < new Date(),
                 collectedAmount: ['PAID', 'REFUNDED'].includes(invoice.status) ? invoice.totalAmount : 0
             }))
         });
@@ -360,7 +401,7 @@ exports.refundMonthlyInvoice = async (req, res) => {
             });
             const remaining = invoice.totalAmount - (prior._sum.amount || 0);
             if (amount > remaining) return { error: 400, message: `Số tiền hoàn vượt quá số còn có thể hoàn (${remaining.toLocaleString('vi-VN')} đ).` };
-            const status = await ledgerStatus(tx, input.method, input.bankReference);
+            const status = 'REQUESTED';
             const transaction = await tx.financialTransaction.create({
                 data: {
                     transactionType: 'REFUND', amount, method: input.method, status,
@@ -375,7 +416,7 @@ exports.refundMonthlyInvoice = async (req, res) => {
             return { transaction };
         }, { isolationLevel: 'Serializable' });
         if (result.error) return res.status(result.error).json({ success: false, message: result.message });
-        return res.json({ success: true, transaction: result.transaction, message: 'Đã ghi nhận khoản hoàn tiền vào sổ thu chi.' });
+        return res.json({ success: true, transaction: result.transaction, message: 'Đã lập đề nghị hoàn tiền; thủ quỹ cần thực hiện chi trả.' });
     } catch (error) {
         console.error(`[payments.refund] ${error.code || 'ERROR'}: ${error.message}`);
         return res.status(500).json({ success: false, message: 'Không thể ghi nhận hoàn tiền lúc này.' });
@@ -422,7 +463,7 @@ exports.recordRepairExpense = async (req, res) => {
         if (await prisma.financialTransaction.findFirst({ where: { ticketId, transactionType: 'REPAIR_EXPENSE' } })) {
             return res.status(409).json({ success: false, message: 'Phiếu sửa chữa này đã có khoản chi được ghi nhận.' });
         }
-        const status = await ledgerStatus(prisma, input.method, input.bankReference);
+        const status = 'REQUESTED';
         const transaction = await prisma.financialTransaction.create({
             data: {
                 transactionType: 'REPAIR_EXPENSE', amount, method: input.method, status,
@@ -431,7 +472,7 @@ exports.recordRepairExpense = async (req, res) => {
                 bankReference: input.bankReference, createdById: req.user.id
             }
         });
-        return res.status(201).json({ success: true, transaction, message: status === 'NEEDS_REVIEW' ? 'Đã ghi nhận khoản chi; giao dịch cần xác minh.' : 'Đã ghi nhận chi phí sửa chữa.' });
+        return res.status(201).json({ success: true, transaction, message: 'Đã lập đề nghị chi sửa chữa; thủ quỹ cần thực hiện chi trả.' });
     } catch (error) {
         console.error(`[payments.repair-expense] ${error.code || 'ERROR'}: ${error.message}`);
         return res.status(500).json({ success: false, message: 'Không thể ghi nhận chi phí sửa chữa lúc này.' });
@@ -456,8 +497,7 @@ exports.listFinancialTransactions = async (req, res) => {
                 createdBy: { select: { username: true } },
                 reviewedBy: { select: { username: true } }
             },
-            orderBy: { createdAt: 'desc' },
-            take: 500
+            orderBy: { createdAt: 'desc' }
         });
         let allowedMonthlyIds;
         let allowedContractIds;
@@ -512,8 +552,7 @@ exports.listFinancialTransactions = async (req, res) => {
                 ...(req.buildingScope === null || req.buildingScope === undefined ? {} : { hopDong: { is: { phong: { is: { maToaNha: { in: req.buildingScope } } } } } })
             },
             include: { hopDong: { include: { sinhVien: { select: { maSV: true, hoTen: true } }, phong: { select: { maToaNha: true, toaNha: { select: { tenToaNha: true } } } } } }, nhanVien: { select: { hoTen: true } } },
-            orderBy: { ngayThanhToan: 'desc' },
-            take: 500
+            orderBy: { ngayThanhToan: 'desc' }
         });
         const recordedContractIds = new Set(entries.filter((entry) => entry.invoiceType === 'CONTRACT' && entry.transactionType === 'COLLECTION').map((entry) => entry.invoiceId));
         const legacyReceipts = contractReceipts.filter((receipt) => !recordedContractIds.has(receipt.maHopDong)).map((receipt) => ({
@@ -544,39 +583,46 @@ exports.listFinancialTransactions = async (req, res) => {
     }
 };
 
-exports.reviewFinancialTransaction = async (req, res) => {
+const createReviewFinancialTransaction = (db = prisma) => async (req, res) => {
     const id = String(req.params.id || '').trim();
     const note = typeof req.body?.note === 'string' ? req.body.note.trim() : '';
     if (!id || note.length < 5 || note.length > 500) return res.status(400).json({ success: false, message: 'Nhập ghi chú xác minh từ 5 đến 500 ký tự.' });
     try {
-        const transaction = await prisma.financialTransaction.findUnique({
+        const result = await db.$transaction(async (tx) => {
+        const transaction = await tx.financialTransaction.findUnique({
             where: { id },
-            select: { id: true, status: true, maToaNha: true, transactionType: true, invoiceType: true, invoiceId: true }
+            select: { id: true, status: true, maToaNha: true, transactionType: true, invoiceType: true, invoiceId: true, createdById: true, executedById: true, executedAt: true }
         });
-        if (!transaction || !isBuildingAllowed(req, transaction.maToaNha)) return res.status(404).json({ success: false, message: 'Không tìm thấy giao dịch trong phạm vi được phân công.' });
-        if (transaction.status !== 'NEEDS_REVIEW') return res.status(409).json({ success: false, message: 'Giao dịch này đã được xác minh.' });
-        const updated = await prisma.financialTransaction.update({
-            where: { id },
+        if (!transaction || !isBuildingAllowed(req, transaction.maToaNha)) throw Object.assign(new Error('Không tìm thấy giao dịch trong phạm vi được phân công.'), { status: 404 });
+        if (transaction.executedById === req.user.id || (!transaction.executedAt && transaction.createdById === req.user.id)) throw Object.assign(new Error('Người thực hiện không được tự xác minh giao dịch.'), { status: 403 });
+        if (['REFUND', 'REPAIR_EXPENSE'].includes(transaction.transactionType) && !transaction.executedAt && !transaction.createdById) throw Object.assign(new Error('Thủ quỹ phải ghi nhận chi trả trước khi đối chiếu.'), { status: 409 });
+        if (transaction.status !== 'NEEDS_REVIEW') throw Object.assign(new Error('Giao dịch này đã được xác minh.'), { status: 409 });
+        const updated = await tx.financialTransaction.update({
+            where: { id, status: 'NEEDS_REVIEW' },
             data: { status: 'CONFIRMED', reviewNote: note, reviewedById: req.user.id, reviewedAt: new Date() }
         });
         if (transaction.transactionType === 'REFUND' && transaction.invoiceType === 'MONTHLY' && transaction.invoiceId) {
             const [refunds, invoice] = await Promise.all([
-                prisma.financialTransaction.aggregate({
+                tx.financialTransaction.aggregate({
                     where: { invoiceType: 'MONTHLY', invoiceId: transaction.invoiceId, transactionType: 'REFUND', status: 'CONFIRMED' },
                     _sum: { amount: true }
                 }),
-                prisma.monthlyInvoice.findUnique({ where: { id: transaction.invoiceId }, select: { totalAmount: true, status: true } })
+                tx.monthlyInvoice.findUnique({ where: { id: transaction.invoiceId }, select: { totalAmount: true, status: true } })
             ]);
             if (invoice && (refunds._sum.amount || 0) >= invoice.totalAmount && invoice.status === 'PAID') {
-                await prisma.monthlyInvoice.update({ where: { id: transaction.invoiceId }, data: { status: 'REFUNDED' } });
+                await tx.monthlyInvoice.update({ where: { id: transaction.invoiceId }, data: { status: 'REFUNDED' } });
             }
         }
-        return res.json({ success: true, transaction: updated, message: 'Đã lưu kết quả xác minh giao dịch.' });
+        return updated;
+        }, { isolationLevel: 'Serializable' });
+        return res.json({ success: true, transaction: result, message: 'Đã lưu kết quả xác minh giao dịch.' });
     } catch (error) {
         console.error(`[payments.ledger.review] ${error.code || 'ERROR'}: ${error.message}`);
-        return res.status(500).json({ success: false, message: 'Không thể cập nhật trạng thái xác minh lúc này.' });
+        return res.status(error.status || (['P2034', 'P2025'].includes(error.code) ? 409 : 500)).json({ success: false, message: error.status ? error.message : 'Không thể cập nhật trạng thái xác minh lúc này. Hãy tải lại để kiểm tra.' });
     }
 };
+exports.createReviewFinancialTransaction = createReviewFinancialTransaction;
+exports.reviewFinancialTransaction = createReviewFinancialTransaction();
 
 exports.createVnpayPayment = async (req, res) => {
     if (!STUDENT_ROLES.includes(req.user.role) || !req.user.maSV) {
@@ -770,6 +816,10 @@ exports.processPayment = async (req, res) => {
             if (!contract || contract.trangThai !== 'PENDING_PAYMENT') {
                 return null;
             }
+            const room = await tx.phong.findUnique({ where: { maPhong: contract.maPhong }, select: { maToaNha: true } });
+            if (!room || !isBuildingAllowed(req, room.maToaNha)) {
+                throw Object.assign(new Error('Không tìm thấy hợp đồng trong phạm vi tòa nhà được phân công.'), { status: 404 });
+            }
             const now = new Date();
             if (contract.paymentDueAt && new Date(contract.paymentDueAt) <= now) throw Object.assign(new Error('Hợp đồng đã hết hạn thanh toán.'), { status: 409 });
             const claimed = await tx.hopDong.updateMany({
@@ -779,7 +829,6 @@ exports.processPayment = async (req, res) => {
             const invoice = await tx.hoaDon.create({
                 data: { maHopDong, soTien: contract.tongTien, phuongThuc: input.method === 'CASH' ? 'COUNTER' : 'TRANSFER', nguoiThu }
             });
-            const room = await tx.phong.findUnique({ where: { maPhong: contract.maPhong }, select: { maToaNha: true } });
             await tx.financialTransaction.create({
                 data: {
                     transactionType: 'COLLECTION', amount: Math.round(contract.tongTien), method: input.method,

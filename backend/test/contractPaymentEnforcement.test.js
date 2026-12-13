@@ -10,6 +10,28 @@ const payments = require('../src/controllers/paymentController');
 const bankWebhook = require('../src/controllers/webhookController');
 const response = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 
+test('counter collection activates an assigned contract and records its receipt and ledger entry', async () => {
+    const events = [];
+    db.$transaction = async (fn) => fn({
+        hopDong: {
+            findUnique: async () => ({ maHopDong: 'HD1', maSinhVien: 'SV1', maPhong: 'P1', trangThai: 'PENDING_PAYMENT', tongTien: 100000, paymentDueAt: new Date(Date.now() + 60000) }),
+            updateMany: async () => { events.push('activated'); return { count: 1 }; }
+        },
+        phong: { findUnique: async () => ({ maToaNha: 'A' }) },
+        hoaDon: { create: async ({ data }) => { events.push(data.soTien); return data; } },
+        financialTransaction: { create: async ({ data }) => { events.push([data.invoiceType, data.invoiceId, data.amount]); } }
+    });
+    const res = response();
+    await payments.processPayment({ params: { maHopDong: 'HD1' }, user: { id: 'staff' }, body: { method: 'CASH' }, buildingScope: ['A'] }, res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(events, ['activated', 100000, ['CONTRACT', 'HD1', 100000]]);
+    events.length = 0;
+    const denied = response();
+    await payments.processPayment({ params: { maHopDong: 'HD1' }, user: { id: 'staff' }, body: {}, buildingScope: ['B'] }, denied);
+    assert.equal(denied.statusCode, 404);
+    assert.deepEqual(events, []);
+});
+
 test('VNPAY checkout rejects a contract at or beyond its stored deadline', async () => {
     db.hopDong = { findFirst: async () => ({ maHopDong: 'HD1', maSinhVien: 'SV1', tongTien: 100000, trangThai: 'PENDING_PAYMENT', paymentDueAt: new Date(Date.now() - 1) }) };
     const res = response();

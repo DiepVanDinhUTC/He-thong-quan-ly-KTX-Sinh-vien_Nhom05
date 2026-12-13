@@ -40,7 +40,7 @@ const FinancialLayout = ({ section, reviewCount, actions, children }) => {
         <NavLink to="/financial-dashboard" end className={({ isActive }) => `flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition ${isActive ? 'bg-blue-800 font-semibold text-white' : 'text-blue-200 hover:bg-blue-900 hover:text-white'}`}><Home className="h-5 w-5 shrink-0" /><span>Trang chủ</span></NavLink>
         {financialSections.filter(({ to }) => roleCanAccess(role, to)).map(({ id, to, label, Icon }) => <NavLink key={id} to={to} className={({ isActive }) => `flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition ${isActive ? 'bg-blue-800 font-semibold text-white' : 'text-blue-200 hover:bg-blue-900 hover:text-white'}`}>
           <Icon className="h-5 w-5 shrink-0" /><span>{label}</span>
-          {id === 'transactions' && reviewCount > 0 && <span aria-label={`${reviewCount} giao dịch cần xác minh`} className="ml-auto rounded-full bg-rose-500 px-2 py-0.5 text-xs font-semibold text-white">{reviewCount}</span>}
+          {id === 'reconciliation' && reviewCount > 0 && <span aria-label={`${reviewCount} giao dịch cần xác minh`} className="ml-auto rounded-full bg-rose-500 px-2 py-0.5 text-xs font-semibold text-white">{reviewCount}</span>}
         </NavLink>)}
       </nav>
       <div className="shrink-0 border-t border-blue-900 p-4"><AdminUserProfile /></div>
