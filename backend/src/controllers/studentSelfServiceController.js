@@ -238,16 +238,6 @@ const createHousingRequestController = ({ db = prisma, now = () => new Date() } 
 
 Object.assign(exports, createHousingRequestController(), { createHousingRequestController });
 
-exports.myServiceRegistrations = async (req, res) => {
-    try {
-        const student = await getStudent(req);
-        const registrations = await prisma.studentServiceRegistration.findMany({
-            where: { maSinhVien: student.maSV }, orderBy: { createdAt: 'desc' }
-        });
-        return res.json({ success: true, catalog: SERVICE_CATALOG, registrations });
-    } catch (error) { return sendError(res, error, 'Không thể tải đăng ký dịch vụ.'); }
-};
-
 const createMilitaryStayController = ({ db = prisma } = {}) => async (req, res) => {
     try {
         const student = await getStudent(req, db);
@@ -264,44 +254,6 @@ const createMilitaryStayController = ({ db = prisma } = {}) => async (req, res) 
 };
 exports.myMilitaryStay = createMilitaryStayController();
 exports.createMilitaryStayController = createMilitaryStayController;
-
-exports.createServiceRegistration = async (req, res) => {
-    const serviceCode = String(req.body.serviceCode || '').trim().toUpperCase();
-    const note = typeof req.body.note === 'string' ? req.body.note.trim() : '';
-    if (!SERVICE_CATALOG[serviceCode]) return res.status(400).json({ success: false, message: 'Dịch vụ không hợp lệ.' });
-    if (note.length > 500) return res.status(400).json({ success: false, message: 'Ghi chú không được vượt quá 500 ký tự.' });
-    try {
-        const student = await prisma.sinhVien.findFirst({ where: { userId: req.user.id }, select: { maSV: true } });
-        if (!student) throw fail(404, 'Tài khoản chưa liên kết hồ sơ sinh viên.');
-        const registration = await prisma.$transaction(async (tx) => {
-            const contract = await tx.hopDong.findFirst({
-                where: { maSinhVien: student.maSV, trangThai: 'ACTIVE' }, orderBy: { ngayTao: 'desc' }
-            });
-            if (!contract) throw fail(409, 'Cần có hợp đồng đang hiệu lực để đăng ký dịch vụ.');
-            const exists = await tx.studentServiceRegistration.findFirst({
-                where: { maHopDong: contract.maHopDong, serviceCode, status: { in: ['PENDING', 'APPROVED'] } },
-                select: { id: true }
-            });
-            if (exists) throw fail(409, 'Dịch vụ này đã được đăng ký hoặc đang chờ duyệt.');
-            return tx.studentServiceRegistration.create({
-                data: { maSinhVien: student.maSV, maHopDong: contract.maHopDong, serviceCode, serviceName: SERVICE_CATALOG[serviceCode], note: note || null }
-            });
-        }, { isolationLevel: 'Serializable' });
-        return res.status(201).json({ success: true, registration, message: 'Đã gửi đăng ký dịch vụ.' });
-    } catch (error) { return sendError(res, error, 'Không thể đăng ký dịch vụ.'); }
-};
-
-exports.cancelServiceRegistration = async (req, res) => {
-    try {
-        const student = await getStudent(req);
-        const updated = await prisma.studentServiceRegistration.updateMany({
-            where: { id: req.params.id, maSinhVien: student.maSV, status: 'PENDING' },
-            data: { status: 'CANCELLED', cancelledAt: new Date() }
-        });
-        if (updated.count !== 1) throw fail(404, 'Chỉ có thể hủy đăng ký đang chờ xử lý của bạn.');
-        return res.json({ success: true, message: 'Đã hủy đăng ký dịch vụ.' });
-    } catch (error) { return sendError(res, error, 'Không thể hủy đăng ký dịch vụ.'); }
-};
 
 exports.listServiceRegistrations = async (req, res) => {
     try {

@@ -6,7 +6,7 @@ Trang `/` dùng Recharts và dữ liệu tổng hợp từ `GET /api/v1/dashboar
 
 - Trưởng/phó ban, hồ sơ, kế toán, thủ quỹ, quân sự, y tế và ADMIN xem thống kê toàn KTX hoặc lọc một tòa.
 - Nhân viên CSVC, quản lý tòa và trật tự trị an chỉ xem các tòa được phân công trong `UserBuildingAccess`. Chưa phân công thì nhận thống kê rỗng, không tự mở phạm vi toàn KTX.
-- Sinh viên, học viên quân sự và nhà cung cấp dịch vụ không có quyền xem dashboard Phòng Chăm sóc người học.
+- Sinh viên và học viên quân sự không có quyền xem dashboard Phòng Chăm sóc người học.
 - Quyền mới `dashboard:read` chỉ cấp số liệu tổng hợp. Các quyền xem/sửa chi tiết phòng, hóa đơn, sửa chữa và hồ sơ y tế tiếp tục được kiểm tra riêng.
 - Đổi tài khoản kiểm thử sẽ tạo lại trang thống kê, xóa bộ lọc và dữ liệu của tài khoản trước.
 

@@ -46,15 +46,14 @@ test('student lists use the authenticated student ID and avoid an unused contrac
     const req = { user: { id: 'signed-in', maSV: 'SV-current', role: 'STUDENT' }, query: { maSV: 'SV-other' } };
     const seen = [];
     db.studentHousingRequest.findMany = async ({ where }) => { seen.push(where); return [{ id: 'request' }]; };
-    db.studentServiceRegistration.findMany = async ({ where }) => { seen.push(where); return [{ id: 'service' }]; };
     db.hopDong.findFirst = async () => assert.fail('Unnecessary contract lookup');
-    for (const handler of [self.myHousingRequests, self.myServiceRegistrations]) {
+    for (const handler of [self.myHousingRequests]) {
         const res = response();
         await handler(req, res);
         assert.equal(res.code, 200);
         assert.equal(res.body.success, true);
     }
-    assert.deepEqual(seen, [{ maSinhVien: 'SV-current' }, { maSinhVien: 'SV-current' }]);
+    assert.deepEqual(seen, [{ maSinhVien: 'SV-current' }]);
 });
 
 test('payment queries start together and preserve scoped refund and receipt totals', async () => {

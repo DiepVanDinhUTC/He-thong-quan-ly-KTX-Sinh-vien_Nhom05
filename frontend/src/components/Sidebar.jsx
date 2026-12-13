@@ -45,7 +45,7 @@ const Sidebar = ({ additionalMenuItems = [] }) => {
     { id: 'contracts', path: '/contracts', label: 'Quản lý Hợp đồng', icon: Receipt, roles: ['BOARD_CHAIR', 'BOARD_DEPUTY', 'ARCHIVIST', 'BUILDING_MANAGER', 'ADMIN'] },
     ...financialSections.map(({ id, to, label, Icon }) => ({ id: `financial-${id}`, path: to, label, icon: Icon, roles: rolePermissions[to] })),
     { id: 'tickets', path: '/tickets', label: 'Yêu cầu sửa chữa', icon: Wrench, roles: rolePermissions['/tickets'] },
-    { id: 'self-service', path: '/self-service', label: role === 'SERVICE_PROVIDER' ? 'Đăng ký dịch vụ' : 'Yêu cầu tự phục vụ', icon: ClipboardList, roles: ['BOARD_CHAIR', 'BOARD_DEPUTY', 'BUILDING_MANAGER', 'SERVICE_PROVIDER', 'ADMIN'] },
+    { id: 'self-service', path: '/self-service', label: 'Yêu cầu tự phục vụ', icon: ClipboardList, roles: ['BOARD_CHAIR', 'BOARD_DEPUTY', 'BUILDING_MANAGER', 'ADMIN'] },
     ...securitySections.map(({ id, to, label, Icon }) => ({ id: `security-${id}`, path: to, label, icon: Icon, roles: rolePermissions[to] })),
     { id: 'security-medical', path: '/security-medical', label: role === 'ADMIN' ? 'An ninh & y tế' : 'Quản lý y tế', icon: ShieldCheck, roles: ['MEDICAL_OFFICER', 'ADMIN'] },
     { id: 'military-management', path: '/military-management', label: 'Quản lý học viên quân sự', icon: ShieldCheck, roles: ['MILITARY_OFFICER', 'ADMIN'] },

@@ -17,7 +17,6 @@ const roleLabels = {
   SECURITY: 'Trật tự - trị an',
   MILITARY_OFFICER: 'Cán bộ Quản lý quân sự',
   MEDICAL_OFFICER: 'Cán bộ y tế',
-  SERVICE_PROVIDER: 'Nhà cung cấp dịch vụ',
   STUDENT: 'Sinh viên',
   MILITARY_STUDENT: 'Học viên quân sự',
   ADMIN: 'Quản trị viên kiểm thử',

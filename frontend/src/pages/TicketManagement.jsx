@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Check, CheckCircle2, Clock3, ImagePlus, Loader2, RefreshCw, X } from 'lucide-react';
 import FacilitiesLayout from '../components/FacilitiesLayout';
@@ -35,9 +36,11 @@ const formatInvoicePeriod = (value) => {
 };
 
 const TicketManagement = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const equipmentFilter = searchParams.get('maThietBi') || '';
   const role = useSelector((state) => state.auth.user?.role);
   const canManage = ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'].includes(role);
-  const canUpdate = ['FACILITIES_MANAGER', 'SERVICE_PROVIDER', 'ADMIN'].includes(role);
+  const canUpdate = ['FACILITIES_MANAGER', 'ADMIN'].includes(role);
   const canOverrideCompletion = role === 'ADMIN';
   const canAssessCompensation = ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'].includes(role);
   const [tickets, setTickets] = useState([]);
@@ -77,7 +80,8 @@ const TicketManagement = () => {
       const response = await ticketApi.list();
       const items = response.tickets || [];
       setTickets(items);
-      const nextId = keepSelected && items.some((item) => item.id === selectedId) ? selectedId : items[0]?.id || '';
+      const matchingItems = equipmentFilter ? items.filter((item) => item.maThietBi === equipmentFilter) : items;
+      const nextId = keepSelected && matchingItems.some((item) => item.id === selectedId) ? selectedId : matchingItems[0]?.id || '';
       setSelectedId(nextId);
       if (nextId) {
         const details = await ticketApi.detail(nextId);
@@ -92,7 +96,7 @@ const TicketManagement = () => {
     }
   };
 
-  useEffect(() => { load(false); }, []);
+  useEffect(() => { load(false); }, [equipmentFilter]);
   useEffect(() => {
     const timer = setInterval(() => setSlaClock(Date.now()), 60000);
     return () => clearInterval(timer);
@@ -145,12 +149,13 @@ const TicketManagement = () => {
   const currentSla = getTicketSla(ticket, slaClock);
   const overdueCount = tickets.filter((item) => getTicketSla(item, slaClock)?.state === 'OVERDUE').length;
   const query = search.trim().toLocaleLowerCase('vi');
-  const filteredTickets = tickets.filter((item) => (statusFilter === 'ALL' || item.status === statusFilter) && [item.id, item.title, item.maPhong, item.phong?.soPhong, item.phong?.toaNha?.tenToaNha, item.sinhVien?.hoTen, item.maSinhVien].some((value) => String(value || '').toLocaleLowerCase('vi').includes(query)));
-  const pagination = useListPagination(filteredTickets, JSON.stringify([search, statusFilter]));
+  const filteredTickets = tickets.filter((item) => (!equipmentFilter || item.maThietBi === equipmentFilter) && (statusFilter === 'ALL' || item.status === statusFilter) && [item.id, item.title, item.thietBi?.tenThietBi, item.maPhong, item.phong?.soPhong, item.phong?.toaNha?.tenToaNha, item.sinhVien?.hoTen, item.maSinhVien].some((value) => String(value || '').toLocaleLowerCase('vi').includes(query)));
+  const pagination = useListPagination(filteredTickets, JSON.stringify([search, statusFilter, equipmentFilter]));
 
   return (
     <FacilitiesLayout title="Yêu cầu sửa chữa" description={['BOARD_CHAIR', 'BOARD_DEPUTY'].includes(role) ? 'Theo dõi tiến độ xử lý các sự cố cơ sở vật chất trên toàn KTX.' : 'Theo dõi và cập nhật tiến độ xử lý các sự cố cơ sở vật chất được phân công.'}>
       <div className="mx-auto grid max-w-7xl gap-5 lg:grid-cols-[360px_1fr]">
+        {equipmentFilter && <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900 lg:col-span-2"><span>Lịch sử thiết bị: <strong>{tickets.find((item) => item.maThietBi === equipmentFilter)?.thietBi?.tenThietBi || equipmentFilter}</strong></span><button type="button" onClick={() => setSearchParams({})} className="shrink-0 font-semibold underline">Xem tất cả phiếu</button></div>}
         {overdueCount > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800 lg:col-span-2">Có {overdueCount} yêu cầu đã quá thời hạn SLA. Hãy ưu tiên kiểm tra và cập nhật tiến độ.</div>}
         <section className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b p-4"><div><h2 className="font-bold">Yêu cầu sửa chữa</h2><p className="text-xs text-slate-500">{tickets.length} yêu cầu</p></div><button onClick={() => load(true)} title="Tải lại" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><RefreshCw className="h-4 w-4" /></button></div>
@@ -176,6 +181,7 @@ const TicketManagement = () => {
             <div className="border-b p-5 sm:p-6">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><div className="mb-2 flex items-center gap-2"><h2 className="text-xl font-bold">{ticket.title}</h2><span className={`rounded-full px-2.5 py-1 text-xs ${status[1]}`}>{status[0]}</span></div><p className="text-sm text-slate-500">Mã {ticket.id} · {ticket.category} · Tạo lúc {formatDate(ticket.createdAt)}</p></div><div className="rounded-lg bg-slate-100 px-3 py-2 text-sm">Phòng {ticket.phong?.soPhong || ticket.maPhong} · {ticket.phong?.toaNha?.tenToaNha || ticket.phong?.maToaNha}</div></div>
               <p className="mt-4 whitespace-pre-wrap text-sm leading-6">{ticket.description}</p>
+              {ticket.thietBi && <p className="mt-3 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-900">Thiết bị liên kết: <strong>{ticket.thietBi.tenThietBi}</strong> · Số lượng: {ticket.thietBi.soLuong} · {({ TOT: 'Tốt', HU_HONG: 'Hư hỏng', DANG_BAO_TRI: 'Đang bảo trì' })[ticket.thietBi.trangThai] || ticket.thietBi.trangThai}</p>}
               <p className="mt-3 text-sm text-slate-500">Người báo: {ticket.sinhVien?.hoTen || ticket.maSinhVien} · {ticket.sinhVien?.phone || 'Không có số điện thoại'}</p>
               {ticket.rejectionReason && <p className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">Lý do từ chối: {ticket.rejectionReason}</p>}
               <div className="mt-4 flex flex-wrap gap-3 text-sm"><span className="flex items-center gap-1 text-slate-600"><Clock3 className="h-4 w-4" />Lịch hẹn: {formatDate(ticket.appointmentAt)}</span>{ticket.appointmentNote && <span className="text-slate-600">· {ticket.appointmentNote}</span>}</div>

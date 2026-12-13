@@ -121,7 +121,7 @@
   "CỔNG TỰ PHỤC VỤ KÝ TÚC XÁ": "DORMITORY SELF-SERVICE PORTAL",
   "Xin chào,": "Hello,",
   "Dùng chung cổng sinh viên để theo dõi đợt GDQP, phòng được phân, quân tư trang, khoản phí và yêu cầu hỗ trợ. Nếu đang nội trú, hợp đồng và chỗ ở gốc vẫn được giữ theo hiệu lực.": "Use the student portal to track your defence education course, assigned room, equipment, charges and support requests. Your original accommodation and contract remain reserved while valid.",
-  "Quản lý cuộc sống nội trú của bạn tại một nơi: đăng ký phòng, sử dụng dịch vụ và theo dõi các yêu cầu.": "Manage your dormitory life in one place: apply for a room, register for services and track requests.",
+  "Quản lý cuộc sống nội trú của bạn tại một nơi: đăng ký phòng và theo dõi các yêu cầu.": "Manage your dormitory life in one place: apply for a room and track requests.",
   "Xem đợt học GDQP": "View defence education course",
   "Dịch vụ dành cho": "Services for",
   "học viên quân sự": "military learners",
@@ -381,7 +381,7 @@
   "đang cập nhật": "being updated",
   "Ảnh hiện trạng và ảnh hoàn thành": "Issue and completion photos",
   "Ảnh hoàn thành": "Completion photo",
-  "Hãy kiểm tra trực tiếp tại phòng và đối chiếu ảnh kết quả trước khi nghiệm thu. Nếu sự cố chưa được xử lý triệt để, gửi yêu cầu sửa lại để nhà cung cấp tiếp tục xử lý.": "Inspect the repair in your room and compare the result photos before accepting. If the issue is not fully resolved, request rework so the provider can continue.",
+  "Hãy kiểm tra trực tiếp tại phòng và đối chiếu ảnh kết quả trước khi nghiệm thu. Nếu sự cố chưa được xử lý triệt để, gửi yêu cầu sửa lại để bộ phận cơ sở vật chất tiếp tục xử lý.": "Inspect the repair in your room and compare the result photos before accepting. If the issue is not fully resolved, request rework so the facilities team can continue.",
   "Tôi đã kiểm tra thực tế kết quả sửa chữa tại phòng.": "I have inspected the repair results in my room.",
   "Đánh giá hiệu quả sửa chữa": "Rate the repair quality",
   "Hiệu quả tốt": "Good result",
@@ -540,5 +540,14 @@
   "Giặt sấy": "Laundry",
   "Gửi xe": "Parking",
   "VD: 231230743": "Example: 231230743",
-  "VD: admin@utc.edu.vn": "Example: admin@utc.edu.vn"
+  "VD: admin@utc.edu.vn": "Example: admin@utc.edu.vn",
+  "Thiết bị trong phòng": "Room equipment",
+  "Đang tải thiết bị…": "Loading equipment…",
+  "Chọn thiết bị cần báo hỏng": "Select the faulty equipment",
+  "Sự cố khác / thiết bị chưa có trong danh mục": "Other issue / equipment not listed",
+  "Chọn đúng thiết bị để theo dõi tình trạng và lịch sử sửa chữa trong danh mục CSVC của phòng.": "Select the equipment to track its condition and repair history in the room inventory.",
+  "Không thể tải thiết bị của phòng. Hãy thử lại.": "Unable to load room equipment. Please try again.",
+  "Thiết bị không thuộc phòng hiện tại. Hãy tải lại danh sách thiết bị.": "This equipment does not belong to your current room. Please reload the equipment list.",
+  "Thiết bị liên kết:": "Linked equipment:",
+  "Báo hỏng: {0}": "Report fault: {0}"
 }
