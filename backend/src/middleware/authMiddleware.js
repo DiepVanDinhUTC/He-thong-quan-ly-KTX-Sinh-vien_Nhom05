@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const prismaClient = require('../config/prisma');
 const { KNOWN_ROLES } = require('../config/roles');
+const { profileAccountInclude } = require('../services/studentProfile');
 
 const getPrisma = () => prismaClient;
 const canUseAdminRoleTesting = () => (
@@ -9,7 +10,7 @@ const canUseAdminRoleTesting = () => (
 );
 
 /** Create a JWT guard; dependencies can be replaced in tests without a live database. */
-const createProtect = ({ db = getPrisma, jwtClient = jwt, getSecret = () => process.env.JWT_SECRET } = {}) => async (req, res, next) => {
+const createProtect = ({ db = getPrisma, jwtClient = jwt, getSecret = () => process.env.JWT_SECRET, includeProfile = false } = {}) => async (req, res, next) => {
     const authorization = req.get('authorization') || '';
     const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
 
@@ -37,13 +38,13 @@ const createProtect = ({ db = getPrisma, jwtClient = jwt, getSecret = () => proc
         const database = typeof db === 'function' ? db() : db;
         const account = await database.user.findUnique({
             where: { id: decoded.id },
-            select: {
+            ...(includeProfile ? { include: profileAccountInclude } : { select: {
                 id: true,
                 role: true,
                 isActive: true,
                 nhanVien: { select: { maNhanVien: true } },
                 sinhVien: { select: { maSV: true } }
-            }
+            } })
         });
 
         if (!account || !account.isActive) {
@@ -68,14 +69,14 @@ const createProtect = ({ db = getPrisma, jwtClient = jwt, getSecret = () => proc
 
             const targetAccount = await database.user.findUnique({
                 where: { username: testAccountUsername },
-                select: {
+                ...(includeProfile ? { include: profileAccountInclude } : { select: {
                     id: true,
                     username: true,
                     role: true,
                     isActive: true,
                     nhanVien: { select: { maNhanVien: true } },
                     sinhVien: { select: { maSV: true } }
-                }
+                } })
             });
             if (!targetAccount || !targetAccount.isActive || !KNOWN_ROLES.has(targetAccount.role) || targetAccount.role === 'ADMIN') {
                 return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản kiểm thử đang hoạt động.' });
@@ -90,6 +91,8 @@ const createProtect = ({ db = getPrisma, jwtClient = jwt, getSecret = () => proc
 
         // The database is the source of truth; role changes and account lockouts take effect immediately.
         req.authUser = { id: account.id, role: account.role };
+        // Reuse this request's fresh account read for /auth/me, including admin impersonation.
+        if (includeProfile) req.profileAccount = effectiveAccount;
         req.user = {
             id: effectiveAccount.id,
             role: effectiveAccount.role,
@@ -105,3 +108,4 @@ const createProtect = ({ db = getPrisma, jwtClient = jwt, getSecret = () => proc
 
 exports.createProtect = createProtect;
 exports.protect = createProtect();
+exports.protectWithProfile = createProtect({ includeProfile: true });

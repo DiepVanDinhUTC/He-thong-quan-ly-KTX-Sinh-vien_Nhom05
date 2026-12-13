@@ -3,6 +3,9 @@ import api from './api';
 export const housingApi = {
   myMilitaryStay: async () => (await api.get('/self-service/military-stay/mine')).data,
   roomMap: async () => (await api.get('/rooms')).data,
+  facilityRooms: async (maToaNha, signal) => (await api.get('/rooms', {
+    params: { view: 'facilities', ...(maToaNha && maToaNha !== 'ALL' ? { maToaNha } : {}) }, signal,
+  })).data,
   archiveRoomMap: async () => (await api.get('/rooms/archive-management')).data,
   archiveRoomCandidates: async () => (await api.get('/rooms/archive-management/students')).data,
   assignArchiveRoom: async (data) => (await api.post('/rooms/archive-assignments', data)).data,

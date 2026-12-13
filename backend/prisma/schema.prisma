@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  previewFeatures = ["relationJoins"]
 }
 
 datasource db {
@@ -296,6 +297,8 @@ model HopDong {
   serviceRegistrations StudentServiceRegistration[]
 
   @@index([trangThai, paymentDueAt])
+  @@index([maPhong, trangThai])
+  @@index([maSinhVien, trangThai, ngayTao])
 }
 
 model DangKyTamTru {
