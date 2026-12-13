@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 import { ClipboardList, DoorOpen, FileText, LayoutDashboard, RefreshCw, Shield, UserCog, Users, Wrench } from 'lucide-react';
 import AdminUserProfile from './AdminUserProfile';
 import { roleCanAccess } from '../utils/accessControl';
-import { financialSections } from '../utils/financialNavigation';
 
 const BoardWorkspaceContext = createContext(false);
 export const useBoardWorkspace = () => useContext(BoardWorkspaceContext);
@@ -15,7 +14,6 @@ const menuItems = [
   { to: '/staff-accounts', label: 'Tài khoản nhân viên', Icon: UserCog },
   { to: '/rooms', label: 'Quản lý phòng & CSVC', Icon: DoorOpen },
   { to: '/contracts', label: 'Hợp đồng lưu trú', Icon: FileText },
-  ...financialSections,
   { to: '/discipline', label: 'Xử lý vi phạm', Icon: Shield },
   { to: '/tickets', label: 'Yêu cầu sửa chữa', Icon: Wrench },
   { to: '/self-service', label: 'Yêu cầu lưu trú', Icon: ClipboardList },

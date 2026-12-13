@@ -1,7 +1,13 @@
-const financialReadRoles = ['ACCOUNTANT', 'TREASURER', 'BOARD_CHAIR', 'BOARD_DEPUTY', 'ADMIN'];
+const financialReadRoles = ['ACCOUNTANT', 'TREASURER', 'ADMIN'];
 
 export const financialPermissions = {
   manage: ['ACCOUNTANT', 'TREASURER', 'ADMIN'],
+  generate: ['ACCOUNTANT', 'ADMIN'],
+  request: ['ACCOUNTANT', 'ADMIN'],
+  review: ['ACCOUNTANT', 'ADMIN'],
+  collect: ['TREASURER', 'ADMIN'],
+  execute: ['TREASURER', 'ADMIN'],
+  cashClose: ['TREASURER', 'ADMIN'],
 };
 
 export const rolePermissions = {
@@ -21,6 +27,8 @@ export const rolePermissions = {
   '/financial-dashboard/invoices': financialReadRoles,
   '/financial-dashboard/transactions': financialReadRoles,
   '/financial-dashboard/reconciliation': financialReadRoles,
+  '/financial-dashboard/debts': financialReadRoles,
+  '/financial-dashboard/cash-book': financialReadRoles,
   '/discipline': ['BOARD_CHAIR', 'BOARD_DEPUTY', 'ADMIN'],
   '/settings': ['ADMIN'],
   '/technician': ['FACILITIES_MANAGER', 'BUILDING_MANAGER', 'ADMIN'],
