@@ -96,7 +96,6 @@ const RoomAssignments = () => {
 
   const openMove = (room, member) => {
     const candidate = rooms.find((item) => item.maPhong !== room.maPhong
-      && item.loaiPhong === room.loaiPhong
       && Number(item.soSinhVienHienTai) < Number(item.soSinhVienToiDa));
     setDialog({ type: 'move', room, member });
     setMoveRoomId(candidate?.maPhong || '');
@@ -151,7 +150,7 @@ const RoomAssignments = () => {
 
   return <div className="space-y-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-xl font-bold text-slate-900">Xếp phòng và chuyển phòng</h2><p className="mt-1 text-sm text-slate-500">Xếp sinh viên chưa có hợp đồng, theo dõi phòng hiện tại và chuyển sang phòng cùng loại còn chỗ.</p></div>
+      <div><h2 className="text-xl font-bold text-slate-900">Xếp phòng và chuyển phòng</h2><p className="mt-1 text-sm text-slate-500">Xếp sinh viên chưa có hợp đồng, theo dõi phòng hiện tại và chuyển sang phòng còn chỗ.</p></div>
       <div className="flex gap-2"><button type="button" onClick={load} disabled={loading} className={secondaryButton}><RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />Làm mới</button><button type="button" onClick={openAssign} disabled={loading || !candidates.length || !availableRooms.length} className={primaryButton}><DoorOpen className="h-4 w-4" />Xếp phòng</button></div>
     </div>
     <Notice error={error} notice={notice} />
@@ -181,7 +180,8 @@ const RoomAssignments = () => {
 
     {dialog?.type === 'move' && <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/45 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) setDialog(null); }}><form onSubmit={submitMove} className="w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl">
       <div><h3 className="text-lg font-bold text-slate-900">Chuyển phòng</h3><p className="mt-1 text-sm text-slate-500">{dialog.member.hoTen} · phòng {dialog.room.soPhong}</p></div>
-      <label className={labelClass}>Phòng cùng loại còn chỗ<select required value={moveRoomId} onChange={(event) => setMoveRoomId(event.target.value)} className={controlClass}><option value="">Chọn phòng</option>{rooms.filter((room) => room.maPhong !== dialog.room.maPhong && room.loaiPhong === dialog.room.loaiPhong && Number(room.soSinhVienHienTai) < Number(room.soSinhVienToiDa)).map((room) => <option key={room.maPhong} value={room.maPhong}>{roomLabel(room)}</option>)}</select></label>
+      <label className={labelClass}>Phòng muốn chuyển đến<select required value={moveRoomId} onChange={(event) => setMoveRoomId(event.target.value)} className={controlClass}><option value="">Chọn phòng</option>{rooms.filter((room) => room.maPhong !== dialog.room.maPhong && Number(room.soSinhVienHienTai) < Number(room.soSinhVienToiDa)).map((room) => <option key={room.maPhong} value={room.maPhong}>{roomLabel(room)}</option>)}</select></label>
+      {dialog.member.trangThaiHopDong === 'ACTIVE' && <p className="text-sm text-blue-800">Sinh viên đóng theo đơn giá loại phòng và CSVC phòng mới, từ tháng chuyển đến hết tháng 2 hoặc tháng 8 gần nhất (tính cả hai tháng), không quá thời hạn hợp đồng. Ví dụ: chuyển tháng 1/2026 thu 2 tháng. Không khấu trừ tiền phòng cũ; khoản thu được lập thành hóa đơn thanh toán.</p>}
       <div className="flex justify-end gap-2 border-t pt-4"><button type="button" disabled={saving} onClick={() => setDialog(null)} className={secondaryButton}>Hủy</button><button disabled={saving || !moveRoomId} className={primaryButton}>{saving ? 'Đang chuyển…' : 'Xác nhận chuyển'}</button></div>
     </form></div>}
   </div>;

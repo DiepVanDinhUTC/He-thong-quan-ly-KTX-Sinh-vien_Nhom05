@@ -323,7 +323,7 @@ const createTicketController = ({ db = getPrisma, now = () => new Date() } = {})
                     let invoice = null;
                     for (let monthOffset = 0; monthOffset < 24; monthOffset += 1) {
                         invoice = await tx.monthlyInvoice.upsert({
-                            where: { maHopDong_periodStart: { maHopDong: contract.maHopDong, periodStart } },
+                            where: { maHopDong_periodStart_billingKey: { maHopDong: contract.maHopDong, periodStart, billingKey: 'MONTHLY' } },
                             create: { maSinhVien: ticket.maSinhVien, maHopDong: contract.maHopDong, periodStart },
                             update: {}
                         });

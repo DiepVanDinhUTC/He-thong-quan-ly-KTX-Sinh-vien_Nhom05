@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { calculateContractRent } = require('../services/contractPricing');
+const { billRoomTransfer } = require('../services/roomTransferBilling');
 const { isPriorityStudent, sortByStudentPriority } = require('../services/studentPriority');
 const { roomMemberRelations, getRoomOccupancy } = require('../services/roomOccupancy');
 const { randomUUID } = require('crypto');
@@ -217,8 +218,9 @@ const normalizeRoomInput = (body) => {
     const tang = body.tang === '' || body.tang === null || body.tang === undefined ? null : Number(body.tang);
 
     if (!maPhong || maPhong.length > 100 || !soPhong || soPhong.length > 100
-        || (!Object.hasOwn(ROOM_TYPES, loaiPhong) && !LEGACY_ROOM_TYPE_CODES.includes(loaiPhong))
-        || !Number.isInteger(capacity) || capacity < 1 || capacity > 200
+        || (!Object.hasOwn(ROOM_TYPES, loaiPhong) && !LEGACY_ROOM_TYPE_CODES.includes(loaiPhong) && loaiPhong !== 'GIANG_DUONG')
+        || !Number.isInteger(capacity) || capacity < 0 || capacity > 200
+        || (loaiPhong === 'GIANG_DUONG' ? capacity !== 0 || monthlyFee !== null || maToaNha !== 'A5' : capacity < 1)
         || (ROOM_TYPES[loaiPhong] && !ROOM_TYPES[loaiPhong].capacities.includes(capacity))
         || (monthlyFee !== null && (!Number.isInteger(monthlyFee) || monthlyFee < 0))
         || (maToaNha && (!Number.isInteger(tang) || tang < 1))
@@ -235,6 +237,7 @@ const validateBuildingFloor = async (room) => {
         select: { soTang: true, maKhu: true }
     });
     if (!building || building.soTang < 1 || room.tang > building.soTang) return false;
+    if (room.loaiPhong === 'GIANG_DUONG') return room.maToaNha === 'A5' && building.maKhu === 'KHU_NCT';
     if (NO_DORM_BUILDING_IDS.has(room.maToaNha)) return false;
     if (A4_ONLY_ROOM_TYPES.has(room.loaiPhong)
         && (room.maToaNha !== 'A4' || building.maKhu !== 'KHU_NCT')) return false;
@@ -354,35 +357,40 @@ exports.deleteFacility = async (req, res) => {
     }
 };
 
-exports.moveRoomMember = async (req, res) => {
+const createMoveRoomMemberController = ({ db = prisma, now = () => new Date() } = {}) => async (req, res) => {
     const { maPhong, maHopDong } = req.params;
     const maPhongMoi = String(req.body.maPhongMoi || '').trim();
     if (!maPhongMoi) return res.status(400).json({ success: false, message: 'Hãy chọn phòng muốn chuyển đến.' });
     try {
-        await prisma.$transaction(async (tx) => {
+        let transferCharge;
+        await db.$transaction(async (tx) => {
             const contract = await tx.hopDong.findFirst({
                 where: { maHopDong, maPhong, trangThai: { in: liveContractStatuses } },
-                select: { maHopDong: true, maPhong: true, ngayBatDau: true, ngayKetThuc: true }
+                select: { maHopDong: true, maSinhVien: true, trangThai: true, maPhong: true, ngayBatDau: true, ngayKetThuc: true }
             });
             if (!contract) throw Object.assign(new Error('Không tìm thấy hợp đồng lưu trú đang hiệu lực trong phòng này.'), { status: 404 });
             if (maPhongMoi === maPhong) throw Object.assign(new Error('Sinh viên đang ở phòng này.'), { status: 400 });
-            const [destination, source] = await Promise.all([
-                tx.phong.findUnique({ where: { maPhong: maPhongMoi } }),
-                tx.phong.findUnique({ where: { maPhong } })
-            ]);
+            const destination = await tx.phong.findUnique({ where: { maPhong: maPhongMoi } });
             if (!destination) throw Object.assign(new Error('Không tìm thấy phòng muốn chuyển đến.'), { status: 404 });
-            if (destination.loaiPhong !== source?.loaiPhong) throw Object.assign(new Error('Chỉ có thể chuyển sinh viên sang phòng cùng loại.'), { status: 409 });
             if (destination.soSinhVienHienTai >= destination.soSinhVienToiDa) throw Object.assign(new Error('Phòng được chọn đã đủ sức chứa.'), { status: 409 });
-            const tongTien = calculateContractRent(contract, destination);
+            let pricingUpdate = {};
+            if (contract.trangThai === 'ACTIVE') {
+                transferCharge = await billRoomTransfer(tx, contract, destination, req.user.id, now());
+            } else {
+                pricingUpdate = { tongTien: calculateContractRent(contract, destination) };
+            }
             await tx.phong.update({ where: { maPhong: maPhongMoi }, data: { soSinhVienHienTai: { increment: 1 } } });
             await tx.phong.updateMany({ where: { maPhong, soSinhVienHienTai: { gt: 0 } }, data: { soSinhVienHienTai: { decrement: 1 } } });
-            await tx.hopDong.update({ where: { maHopDong }, data: { maPhong: maPhongMoi, tongTien } });
+            await tx.hopDong.update({ where: { maHopDong }, data: { maPhong: maPhongMoi, ...pricingUpdate } });
         }, { isolationLevel: 'Serializable' });
-        return res.status(200).json({ success: true, message: 'Đã chuyển sinh viên sang phòng mới.' });
+        return res.status(200).json({ success: true, transferCharge, message: transferCharge ? `Đã chuyển phòng và lập hóa đơn ${transferCharge.months} tháng tiền phòng mới: ${transferCharge.amount.toLocaleString('vi-VN')} đồng.` : 'Đã chuyển sinh viên sang phòng mới.' });
     } catch (error) {
         return res.status(error.status || 500).json({ success: false, message: error.message || 'Không thể chuyển phòng.' });
     }
 };
+
+exports.createMoveRoomMemberController = createMoveRoomMemberController;
+exports.moveRoomMember = createMoveRoomMemberController();
 
 exports.removeRoomMember = async (req, res) => {
     const { maPhong, maHopDong } = req.params;

@@ -1,13 +1,12 @@
 const ROLES = require('../config/roles');
 
 const prisma = require('../config/prisma');
-const { calculateContractRent } = require('../services/contractPricing');
+const { billRoomTransfer } = require('../services/roomTransferBilling');
 const SERVICE_CATALOG = Object.freeze({
     WIFI: 'Đăng ký Wi-Fi',
     LAUNDRY: 'Dịch vụ giặt sấy',
     PARKING: 'Đăng ký gửi xe'
 });
-
 const SERVICE_STATUS_TRANSITIONS = Object.freeze({
     PENDING: ['APPROVED', 'REJECTED'],
     APPROVED: ['IN_PROGRESS', 'COMPLETED'],
@@ -129,7 +128,7 @@ const createStudentHousingRequestController = ({ db = prisma, now = () => new Da
 exports.createStudentHousingRequestController = createStudentHousingRequestController;
 exports.createHousingRequest = createStudentHousingRequestController();
 
-const createHousingRequestController = ({ db = prisma } = {}) => {
+const createHousingRequestController = ({ db = prisma, now = () => new Date() } = {}) => {
     // Records staff handle housing requests across the KTX, as with archive room assignments.
     const getHousingScope = (req) => req.user.role === ROLES.ARCHIVIST ? null : getBuildingScope(req, db);
 
@@ -174,6 +173,7 @@ const createHousingRequestController = ({ db = prisma } = {}) => {
                 throw fail(404, 'Không tìm thấy yêu cầu trong tòa nhà được phân công.');
             }
 
+            let transferCharge;
             const updated = await db.$transaction(async (tx) => {
                 const contract = await tx.hopDong.findUnique({ where: { maHopDong: currentRequest.maHopDong }, include: { phong: true } });
                 if (!contract || contract.trangThai !== 'ACTIVE') throw fail(409, 'Hợp đồng không còn hiệu lực để xử lý yêu cầu.');
@@ -182,7 +182,7 @@ const createHousingRequestController = ({ db = prisma } = {}) => {
                 }
                 const changed = await tx.studentHousingRequest.updateMany({
                     where: { id: currentRequest.id, status: 'PENDING' },
-                    data: { status, staffNote: staffNote || null, decidedAt: new Date() }
+                    data: { status, staffNote: staffNote || null, decidedAt: now() }
                 });
                 if (changed.count !== 1) throw fail(409, 'Yêu cầu vừa được xử lý bởi tài khoản khác.');
 
@@ -191,7 +191,7 @@ const createHousingRequestController = ({ db = prisma } = {}) => {
                     const target = await tx.phong.findUnique({ where: { maPhong: currentRequest.maPhongMoi } });
                     if (!target) throw fail(404, 'Không tìm thấy phòng muốn chuyển đến.');
                     if (scope !== null && !scope.includes(target.maToaNha)) throw fail(403, 'Tài khoản chưa được phân công tòa nhà của phòng mới.');
-                    const tongTien = calculateContractRent(contract, target);
+                    transferCharge = await billRoomTransfer(tx, contract, target, req.user.id, now());
                     const reserved = await tx.phong.updateMany({
                         where: { maPhong: target.maPhong, soSinhVienHienTai: { lt: target.soSinhVienToiDa } },
                         data: { soSinhVienHienTai: { increment: 1 } }
@@ -203,7 +203,7 @@ const createHousingRequestController = ({ db = prisma } = {}) => {
                     });
                     await tx.hopDong.update({
                         where: { maHopDong: contract.maHopDong },
-                        data: { maPhong: target.maPhong, tongTien }
+                        data: { maPhong: target.maPhong }
                     });
                 }
                 if (status === 'APPROVED' && currentRequest.requestType === 'RETURN') {
@@ -229,7 +229,7 @@ const createHousingRequestController = ({ db = prisma } = {}) => {
                     include: { sinhVien: { select: { maSV: true, hoTen: true } }, hopDong: { include: { phong: true } } }
                 });
             }, { isolationLevel: 'Serializable' });
-            return res.json({ success: true, request: updated, message: status === 'APPROVED' ? 'Đã duyệt yêu cầu.' : 'Đã từ chối yêu cầu.' });
+            return res.json({ success: true, request: updated, transferCharge, message: transferCharge ? `Đã duyệt chuyển phòng và lập hóa đơn ${transferCharge.months} tháng tiền phòng mới: ${transferCharge.amount.toLocaleString('vi-VN')} đồng.` : status === 'APPROVED' ? 'Đã duyệt yêu cầu.' : 'Đã từ chối yêu cầu.' });
         } catch (error) { return sendError(res, error, 'Không thể xử lý yêu cầu lưu trú.'); }
     };
 

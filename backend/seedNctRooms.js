@@ -83,7 +83,7 @@ async function main() {
         if (!buildingById.has('A2')) throw new Error('A2 must exist before applying the floor configuration');
 
         const roomsInNoDormBuildings = await tx.phong.findMany({
-            where: { maToaNha: { in: noDormBuildingIds } },
+            where: { maToaNha: { in: noDormBuildingIds }, NOT: { maToaNha: 'A5', loaiPhong: 'GIANG_DUONG', soSinhVienToiDa: 0, soSinhVienHienTai: 0 } },
             select: { maPhong: true, maToaNha: true }
         });
         if (roomsInNoDormBuildings.length) {
@@ -155,7 +155,7 @@ async function main() {
         buildingId,
         rows.filter((room) => room.maToaNha === buildingId).length
     ]));
-    console.log(JSON.stringify({ roomsInLayout: rows.length, a1: a1Summary, roomsByBuilding: summary, roomlessBuildings: noDormBuildingIds }));
+    console.log(JSON.stringify({ roomsInLayout: rows.length, a1: a1Summary, roomsByBuilding: summary, nonResidentialBuildings: noDormBuildingIds }));
 }
 
 main()

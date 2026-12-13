@@ -14,6 +14,6 @@ export const roomTypes = [
   { value: 'DIEU_HOA', label: 'Phòng điều hòa', capacities: [], feeRange: '', detail: 'Loại phòng cũ.' },
 ];
 
-const labels = new Map(roomTypes.map(({ value, label }) => [value, label]));
+const labels = new Map([...roomTypes.map(({ value, label }) => [value, label]), ['GIANG_DUONG', 'Giảng đường']]);
 
 export const roomTypeLabel = (value) => labels.get(value) || value || 'Chưa cập nhật';

@@ -1,0 +1,10 @@
+
+> backend@1.0.0 benchmark:reads
+> node scripts/benchmarkReadStrategies.js --case=auth-guard
+
+{"name":"auth-guard","strategy":"query","run":1,"ms":625,"queries":6,"responseBytes":16,"sameContent":true}
+{"name":"auth-guard","strategy":"query","run":2,"ms":494,"queries":6,"responseBytes":16,"sameContent":true}
+{"name":"auth-guard","strategy":"query","run":3,"ms":553,"queries":6,"responseBytes":16,"sameContent":true}
+{"name":"auth-guard","strategy":"join","run":1,"ms":285,"queries":4,"responseBytes":16,"sameContent":true}
+{"name":"auth-guard","strategy":"join","run":2,"ms":291,"queries":4,"responseBytes":16,"sameContent":true}
+{"name":"auth-guard","strategy":"join","run":3,"ms":421,"queries":4,"responseBytes":16,"sameContent":true}
