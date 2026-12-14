@@ -21,7 +21,7 @@ const createGenerateMilitaryInvoices = ({ db = prisma, now = () => new Date() } 
         for (const candidate of groups) {
             const outcome = await db.$transaction(async (tx) => {
                 const group = (await loadGroups(tx)).find((item) => item.maPhong === candidate.maPhong && +item.startsAt === +candidate.startsAt && +item.endsAt === +candidate.endsAt);
-                if (!group || group.ambiguous || group.endsAt > now()) return 0;
+                if (!group || group.ambiguous || group.recordableAt > now()) return 0;
                 const reading = await tx.militaryUtilityPeriod.findUnique({
                     where: { maPhong_startsAt_endsAt: { maPhong: group.maPhong, startsAt: group.startsAt, endsAt: group.endsAt } },
                     include: { invoices: { select: { status: true, maSinhVien: true } } }

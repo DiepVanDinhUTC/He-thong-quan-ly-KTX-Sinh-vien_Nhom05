@@ -36,6 +36,30 @@ test('hóa đơn GDQP xuyên tháng đến hạn theo tháng phát hành', () =>
     assert.equal(getMonthlyInvoiceDueAt({ militaryUtilityPeriodId: 'period', periodStart: new Date('2026-10-01'), createdAt: new Date('2026-11-07T00:00:00Z') }).toISOString(), '2026-11-30T17:00:00.000Z');
 });
 
+test('gom các lượt phân phòng cùng ngày Việt Nam, chờ lượt kết thúc muộn nhất', () => {
+    const midnight = new Date('2026-12-13T17:00:00Z');
+    const morning = new Date('2026-12-13T21:51:03.442Z');
+    const stay = (id, start, extra = {}) => assignment(id, id, 'P1', {
+        startsAt: start, endsAt: new Date(+start + 10 * 86400000), ...extra
+    });
+    const groups = groupMilitaryPeriods([stay('1', morning), stay('2', midnight)]);
+    assert.equal(groups.length, 1);
+    assert.equal(groups[0].ambiguous, false);
+    assert.equal(groups[0].assignments.length, 2);
+    assert.equal(groups[0].startsAt.toISOString(), midnight.toISOString());
+    assert.equal(groups[0].endsAt.toISOString(), '2026-12-23T17:00:00.000Z');
+    assert.equal(groups[0].recordableAt.toISOString(), '2026-12-23T21:51:03.442Z');
+    assert.equal(groupMilitaryPeriods([stay('1', morning, {
+        status: 'ENDED', endedAt: new Date('2026-12-23T20:00:00Z')
+    }), stay('2', midnight)])[0].ambiguous, true);
+});
+
+test('vẫn chặn học viên trùng hoặc chuyển phòng dù khác giờ trong cùng ngày', () => {
+    const later = { startsAt: new Date(+startsAt + 3600000), endsAt: new Date(+endsAt + 3600000) };
+    assert.ok(groupMilitaryPeriods([assignment('1', 'SV1'), assignment('2', 'SV1', 'P2', later)]).every((group) => group.ambiguous));
+    assert.equal(groupMilitaryPeriods([assignment('1', 'SV1'), assignment('2', 'SV1', 'P1', later)])[0].ambiguous, true);
+});
+
 test('lập hóa đơn theo chỉ số đợt cho từng học viên và không lập trùng khi chạy lại', async () => {
     const assignments = ['SV3', 'SV1', 'SV2'].map((id) => ({ ...assignment(id, id), phong: { soPhong: '101', maToaNha: 'A1' } }));
     const reading = { id: 'period1', electricityStart: 100, electricityEnd: 110, waterStart: 20, waterEnd: 22 };

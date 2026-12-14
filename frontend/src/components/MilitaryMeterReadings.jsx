@@ -34,7 +34,8 @@ export default function MilitaryMeterReadings({ period }) {
       <div><p className="font-semibold">Phòng {group.phong.soPhong} · {group.phong.toaNha?.tenToaNha || group.phong.maToaNha} · {group.residentCount} học viên</p><p className="text-sm text-slate-500">{date(group.startsAt)} – {date(group.endsAt)} (mốc kết thúc không bao gồm)</p></div>
       {group.ambiguous ? <p className="text-sm text-amber-800">Đợt có chuyển phòng, kết thúc sớm hoặc chồng lấn; cần xử lý riêng.</p> : <>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{fields.map(([name, label]) => <label key={name} className="text-xs font-medium text-slate-600">{label}<input key={`${group.assignmentId}-${name}-${group.reading?.[name] ?? 'new'}`} name={name} type="number" min="0" max="2147483647" step="1" required defaultValue={group.reading?.[name] ?? ''} className="mt-1 w-full rounded-lg border px-3 py-2 text-sm" /></label>)}</div>
-        <button type="submit" disabled={Boolean(busy) || new Date(group.endsAt) > new Date()} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{group.reading ? 'Cập nhật chỉ số' : 'Lưu chỉ số'}</button>
+        {new Date(group.recordableAt || group.endsAt) > new Date() && <p className="text-sm text-slate-600">Đợt chưa kết thúc. Có thể lưu chỉ số cuối từ {date(group.recordableAt || group.endsAt)} sau khi tất cả học viên kết thúc đợt.</p>}
+        <button type="submit" disabled={Boolean(busy) || new Date(group.recordableAt || group.endsAt) > new Date()} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{group.reading ? 'Cập nhật chỉ số' : 'Lưu chỉ số'}</button>
       </>}
     </form>)}
   </section>;

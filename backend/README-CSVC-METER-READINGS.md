@@ -32,6 +32,8 @@ Bỏ `--period` để dùng tháng hiện tại theo giờ Việt Nam. Lệnh đ
 
 Trong **Ghi chỉ số điện nước**, chọn tháng bắt đầu đợt, nhập chỉ số điện và nước đầu/cuối cho từng phòng sau khi kết thúc đợt 10 ngày. Kế toán hoặc thủ quỹ mở **Hóa đơn tháng**, chọn cùng tháng, kiểm tra đơn giá rồi chọn **Lập hóa đơn GDQP 10 ngày**. Mỗi học viên được lập hóa đơn riêng, kể cả khi không có hợp đồng nội trú; tổng tiền phòng được chia đều, phần dư đồng được phân bổ theo thứ tự mã sinh viên. Hóa đơn hiện trong cổng sinh viên và dùng cùng luồng thu phí, VNPAY và hoàn tiền.
 
+Các lượt phân phòng có cùng ngày bắt đầu và kết thúc theo giờ Việt Nam được gom thành một đợt của phòng, kể cả khi giờ phân tự động và thủ công khác nhau. Chỉ cho lưu chỉ số cuối và lập hóa đơn sau thời điểm kết thúc muộn nhất của các học viên trong đợt.
+
 Đợt có chuyển phòng, kết thúc sớm hoặc lịch phòng chồng lấn được đánh dấu để xử lý riêng, không tự chia từ một cặp chỉ số cho cả đợt. Sau khi đã lập hóa đơn, hệ thống không sửa chỉ số hay lập lại đợt đó; kiểm tra kỹ chỉ số và đơn giá trước khi lập. Hạn thanh toán là đầu tháng sau tháng phát hành hóa đơn. Kỳ được chọn là tháng bắt đầu đợt, kể cả khi đợt kết thúc ở tháng sau.
 
 Chỉ số GDQP là dữ liệu riêng với chỉ số tháng. Các chỉ số mẫu theo tháng do script ở trên tạo không được tự coi là chỉ số 10 ngày. Phòng nội trú gốc và hóa đơn tháng của hợp đồng vẫn được xử lý theo luồng hiện tại.

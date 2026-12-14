@@ -22,7 +22,7 @@ exports.list = async (req, res) => {
         const groups = (await loadGroups(prisma)).filter((group) => group.startsAt >= start && group.startsAt < end && allowed(req, group.phong.maToaNha));
         const readings = await prisma.militaryUtilityPeriod.findMany({ where: { OR: groups.map(({ maPhong, startsAt, endsAt }) => ({ maPhong, startsAt, endsAt })) } });
         return res.json({ success: true, data: groups.map((group) => ({
-            assignmentId: group.assignments[0].id, maPhong: group.maPhong, phong: group.phong, startsAt: group.startsAt, endsAt: group.endsAt,
+            assignmentId: group.assignments[0].id, maPhong: group.maPhong, phong: group.phong, startsAt: group.startsAt, endsAt: group.endsAt, recordableAt: group.recordableAt,
             residentCount: new Set(group.assignments.map((item) => item.maSinhVien)).size, ambiguous: group.ambiguous,
             reading: readings.find((row) => row.maPhong === group.maPhong && +row.startsAt === +group.startsAt && +row.endsAt === +group.endsAt) || null
         })) });
@@ -44,7 +44,7 @@ exports.record = async (req, res) => {
             const group = (await loadGroups(tx)).find((item) => item.assignments.some(({ id }) => id === req.params.assignmentId));
             if (!group || !allowed(req, group.phong.maToaNha)) return { status: 404, message: 'Không tìm thấy đợt trong tòa nhà được phân công.' };
             if (group.ambiguous) return { status: 409, message: 'Đợt có chuyển phòng, kết thúc sớm hoặc chồng lấn; cần xử lý riêng.' };
-            if (group.endsAt > new Date()) return { status: 400, message: 'Chỉ ghi chỉ số cuối sau khi đợt đã kết thúc.' };
+            if (group.recordableAt > new Date()) return { status: 400, message: 'Chỉ ghi chỉ số cuối sau khi đợt đã kết thúc.' };
             const key = { maPhong: group.maPhong, startsAt: group.startsAt, endsAt: group.endsAt };
             const existing = await tx.militaryUtilityPeriod.findUnique({ where: { maPhong_startsAt_endsAt: key }, include: { invoices: { select: { status: true } } } });
             if (existing?.invoices.length) return { status: 409, message: 'Đợt đã lập hóa đơn; không thể sửa chỉ số.' };
