@@ -161,23 +161,23 @@ const StudentManagement = ({ embedded = false }) => {
     switch (status) {
       case 'CHUA_DANG_KY':
       case 'Chưa đăng ký':
-        return <span className="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-medium rounded-full">Chưa đăng ký</span>;
+        return <span className="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Chưa đăng ký</span>;
       case 'CHO_THANH_TOAN':
-        return <span className="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-medium rounded-full">Chờ thanh toán</span>;
+        return <span className="px-3 py-1 bg-amber-100 text-amber-800 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Chờ thanh toán</span>;
       case 'DANG_O':
       case 'Đang lưu trú':
-        return <span className="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium rounded-full">Đang ở</span>;
+        return <span className="px-3 py-1 bg-green-100 text-green-700 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Đang ở</span>;
       case 'CHO_DUYET':
       case 'Chờ duyệt':
-        return <span className="px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-medium rounded-full">Chờ duyệt</span>;
+        return <span className="px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Chờ duyệt</span>;
       case 'TAM_VANG':
       case 'Tạm vắng':
-        return <span className="px-3 py-1 bg-blue-100 text-blue-700 text-xs font-medium rounded-full">Tạm vắng</span>;
+        return <span className="px-3 py-1 bg-blue-100 text-blue-700 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Tạm vắng</span>;
       case 'DA_ROI':
       case 'Đã rời KTX':
-        return <span className="px-3 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">Đã rời KTX</span>;
+        return <span className="px-3 py-1 bg-gray-100 text-gray-700 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Đã rời KTX</span>;
       default:
-        return <span className="px-3 py-1 bg-gray-100 text-gray-700 text-xs font-medium rounded-full">Không rõ</span>;
+        return <span className="px-3 py-1 bg-gray-100 text-gray-700 text-xs font-medium inline-flex items-center whitespace-nowrap rounded-full">Không rõ</span>;
     }
   };
 
@@ -204,7 +204,7 @@ const StudentManagement = ({ embedded = false }) => {
                 ? 'Tra cứu toàn bộ hồ sơ sinh viên trong KTX và đồng bộ dữ liệu từ SIS.'
                 : 'Tra cứu danh sách và thông tin lưu trú trong hệ thống KTX.'}</p>
             </div>
-            {isReadOnly && <span className="rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Chế độ chỉ xem</span>}
+            {isReadOnly && <span className="inline-flex items-center whitespace-nowrap rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">Chế độ chỉ xem</span>}
           </div>
           {syncMessage && <div role="status" className="mb-4 rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800">{syncMessage}</div>}
 
@@ -270,7 +270,7 @@ const StudentManagement = ({ embedded = false }) => {
                       <td className="px-6 py-4 font-semibold text-gray-800">{student.hoTen}{student.isPriority && <span className="mt-1 block text-xs font-medium text-amber-700">Ưu tiên · {student.dienUuTien}</span>}</td>
                       <td className="px-6 py-4 text-gray-600">{student.nienKhoa || '—'}</td>
                       <td className="px-6 py-4">{student.laHocVienQuanSu
-                        ? <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-800">Học viên quân sự</span>
+                        ? <span className="inline-flex items-center whitespace-nowrap rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-800">Học viên quân sự</span>
                         : <span className="text-gray-500">Sinh viên</span>}</td>
                       <td className="px-6 py-4 text-gray-600">{student.ngaySinh ? new Date(student.ngaySinh).toLocaleDateString('vi-VN') : '—'}</td>
                       <td className="px-6 py-4 text-gray-600">{student.gioiTinh ? 'Nam' : 'Nữ'}</td>

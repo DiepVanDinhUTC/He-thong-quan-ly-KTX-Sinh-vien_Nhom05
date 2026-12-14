@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Clock3, FileSpreadsheet, RefreshCw, Search, ShieldAlert, XCircle } from 'lucide-react';
 import { studentApi } from '../services/studentApi';
+import ListPagination, { useListPagination } from '../components/ListPagination';
 
 const STATUSES = {
   NOT_REGISTERED: 'Chưa đăng ký',
@@ -15,6 +16,7 @@ const dateLabel = (value) => value ? new Date(value).toLocaleDateString('vi-VN')
 const moneyLabel = (value) => `${Number(value || 0).toLocaleString('vi-VN')} đ`;
 const buttonClass = 'inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50';
 const primaryButtonClass = 'inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50';
+const rowButtonClass = 'inline-flex min-h-9 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 const statusStyle = {
   [STATUSES.NOT_REGISTERED]: 'bg-slate-100 text-slate-700',
@@ -28,7 +30,7 @@ const TemporaryResidenceManagement = () => {
   const [students, setStudents] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
-  const [savingId, setSavingId] = useState('');
+  const [savingIds, setSavingIds] = useState([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
@@ -49,8 +51,7 @@ const TemporaryResidenceManagement = () => {
 
   const filteredStudents = useMemo(() => {
     const query = search.trim().toLocaleLowerCase('vi');
-    if (!query) return students;
-    return students.filter((student) => [
+    return students.filter((student) => student.trangThaiTamTru === status && (!query || [
       student.maSV,
       student.hoTen,
       student.cccd,
@@ -58,21 +59,25 @@ const TemporaryResidenceManagement = () => {
       student.lop,
       student.khoa,
       student.hopDong?.phong?.soPhong,
-    ].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query));
-  }, [students, search]);
+    ].filter(Boolean).join(' ').toLocaleLowerCase('vi').includes(query)));
+  }, [students, search, status]);
+
+  const pagination = useListPagination(filteredStudents, JSON.stringify([search, status]));
 
   const updateStatus = async (student, nextStatus) => {
-    setSavingId(student.maSV);
+    setSavingIds((current) => [...current, student.maSV]);
     setError('');
     setNotice('');
     try {
       const response = await studentApi.updateTemporaryResidenceStatus(student.maSV, nextStatus);
       setNotice(response.message || 'Đã cập nhật trạng thái đăng ký tạm trú.');
-      await loadStudents();
+      setStudents((current) => current.map((item) => item.maSV === student.maSV
+        ? { ...item, trangThaiTamTru: response.data?.trangThaiTamTru || nextStatus }
+        : item));
     } catch (requestError) {
       setError(requestError.response?.data?.message || 'Không thể cập nhật trạng thái đăng ký tạm trú.');
     } finally {
-      setSavingId('');
+      setSavingIds((current) => current.filter((id) => id !== student.maSV));
     }
   };
 
@@ -115,18 +120,18 @@ const TemporaryResidenceManagement = () => {
   const actionsFor = (student) => {
     const currentStatus = student.trangThaiTamTru;
     if (currentStatus === STATUSES.NOT_REGISTERED) {
-      return <button type="button" disabled={savingId === student.maSV} onClick={() => updateStatus(student, STATUSES.PROCESSING)} className={primaryButtonClass}>
-        <Clock3 className="h-4 w-4" />Chuyển chờ xử lý
+      return <button type="button" disabled={savingIds.includes(student.maSV)} onClick={() => updateStatus(student, STATUSES.PROCESSING)} className={`${rowButtonClass} border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100`}>
+        <Clock3 className="h-4 w-4 shrink-0" />Chuyển chờ xử lý
       </button>;
     }
     if (currentStatus === STATUSES.PROCESSING) {
       return <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" disabled={savingId === student.maSV} onClick={() => updateStatus(student, STATUSES.REGISTERED)} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50">Đăng ký thành công</button>
-        <button type="button" disabled={savingId === student.maSV} onClick={() => updateStatus(student, STATUSES.NEEDS_DOCUMENTS)} className="rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50">Cần bổ sung hồ sơ</button>
+        <button type="button" disabled={savingIds.includes(student.maSV)} onClick={() => updateStatus(student, STATUSES.REGISTERED)} className={`${rowButtonClass} border-emerald-200 bg-emerald-50 text-emerald-700 hover:border-emerald-300 hover:bg-emerald-100`}>Đăng ký thành công</button>
+        <button type="button" disabled={savingIds.includes(student.maSV)} onClick={() => updateStatus(student, STATUSES.NEEDS_DOCUMENTS)} className={`${rowButtonClass} border-rose-200 bg-white text-rose-700 hover:border-rose-300 hover:bg-rose-50`}>Cần bổ sung hồ sơ</button>
       </div>;
     }
     if (currentStatus === STATUSES.NEEDS_DOCUMENTS) {
-      return <button type="button" disabled={savingId === student.maSV} onClick={() => updateStatus(student, STATUSES.PROCESSING)} className={buttonClass}>Đã bổ sung, gửi lại</button>;
+      return <button type="button" disabled={savingIds.includes(student.maSV)} onClick={() => updateStatus(student, STATUSES.PROCESSING)} className={`${rowButtonClass} border-blue-200 bg-blue-50 text-blue-700 hover:border-blue-300 hover:bg-blue-100`}>Đã bổ sung, gửi lại</button>;
     }
     return <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700"><CheckCircle2 className="h-4 w-4" />Đã hoàn tất</span>;
   };
@@ -162,21 +167,22 @@ const TemporaryResidenceManagement = () => {
           </tr></thead>
           <tbody className="divide-y divide-slate-100">
             {loading && <tr><td colSpan="8" className="px-4 py-12 text-center text-slate-500">Đang tải danh sách...</td></tr>}
-            {!loading && !error && filteredStudents.map((student) => <tr key={student.maSV} className="align-top hover:bg-slate-50/70">
+            {!loading && pagination.items.map((student) => <tr key={student.maSV} className="align-top hover:bg-slate-50/70">
               <td className="px-4 py-4"><p className="font-semibold text-slate-900">{student.hoTen}</p><p className="mt-1 text-xs text-slate-500">{student.maSV} · {student.lop}</p><p className="text-xs text-slate-500">{student.khoa}</p></td>
               <td className="px-4 py-4"><p>{dateLabel(student.ngaySinh)}</p><p className="mt-1 text-xs text-slate-500">{student.cccd || '—'}</p></td>
               <td className="px-4 py-4"><p>{student.phone || '—'}</p><p className="mt-1 text-xs text-slate-500">{student.email || '—'}</p></td>
               <td className="px-4 py-4"><p>{student.hopDong?.phong?.soPhong || '—'}</p><p className="mt-1 text-xs text-slate-500">{student.hopDong?.phong?.toaNha?.tenToaNha || '—'}</p></td>
               <td className="px-4 py-4">{dateLabel(student.hopDong?.ngayBatDau)} – {dateLabel(student.hopDong?.ngayKetThuc)}</td>
               <td className="px-4 py-4"><p className="font-medium">{moneyLabel(student.hopDong?.tongTien)}</p><p className="mt-1 text-xs text-slate-500">{dateLabel(student.hopDong?.ngayThanhToan)}</p></td>
-              <td className="px-4 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle[student.trangThaiTamTru] || 'bg-slate-100 text-slate-700'}`}>{student.trangThaiTamTru}</span></td>
-              <td className="px-4 py-4 text-right">{savingId === student.maSV ? <span className="text-xs text-slate-500">Đang lưu...</span> : actionsFor(student)}</td>
+              <td className="px-4 py-4 align-middle"><span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle[student.trangThaiTamTru] || 'bg-slate-100 text-slate-700'}`}>{student.trangThaiTamTru}</span></td>
+              <td className="px-4 py-4 text-right align-middle">{savingIds.includes(student.maSV) ? <span role="status" className="inline-flex min-h-9 items-center gap-2 whitespace-nowrap text-xs text-slate-500"><RefreshCw className="h-4 w-4 shrink-0 animate-spin" />Đang lưu...</span> : actionsFor(student)}</td>
             </tr>)}
             {!loading && !error && filteredStudents.length === 0 && <tr><td colSpan="8" className="px-4 py-12 text-center text-slate-500"><ShieldAlert className="mx-auto mb-2 h-7 w-7 text-slate-300" />Không có sinh viên phù hợp.</td></tr>}
-            {!loading && error && <tr><td colSpan="8" className="px-4 py-12 text-center text-red-600">Danh sách chưa tải được.</td></tr>}
+            {!loading && error && !students.length && <tr><td colSpan="8" className="px-4 py-12 text-center text-red-600">Danh sách chưa tải được.</td></tr>}
           </tbody>
         </table>
       </div>
+      {!loading && <ListPagination pagination={pagination} label="sinh viên" />}
     </section>
   </div>;
 };
