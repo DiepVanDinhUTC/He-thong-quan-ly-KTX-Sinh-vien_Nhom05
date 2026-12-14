@@ -129,6 +129,8 @@ npm install ten_thu_vien --legacy-peer-deps
 
 ## Chạy và build project
 
+Backend đã tích hợp Helmet, giới hạn tần suất API và Redis để chia sẻ bộ đếm giữa nhiều tiến trình. Xem [hướng dẫn cấu hình bảo mật và Redis](backend/README-SECURITY.md).
+
 Vai trò nhà cung cấp dịch vụ đã được gỡ khỏi hệ thống. Chạy `npm --prefix backend run db:remove-service-provider` để xóa tài khoản thuộc vai trò này, quyền theo tòa và token đặt lại mật khẩu trong cơ sở dữ liệu hiện có. Lệnh giữ hồ sơ nhân viên và các đăng ký dịch vụ, đồng thời gỡ liên kết tài khoản đã xóa. Sau đó chạy `npm --prefix backend run db:generate` và khởi động lại backend. Nếu tài khoản đang được tham chiếu bởi bản ghi kiểm toán bắt buộc, giao dịch sẽ hoàn tác để giữ dữ liệu lịch sử.
 
 Chạy `npm install --legacy-peer-deps` tại thư mục gốc và `npm --prefix backend install --legacy-peer-deps` để cài thư viện cho cả frontend và backend.
