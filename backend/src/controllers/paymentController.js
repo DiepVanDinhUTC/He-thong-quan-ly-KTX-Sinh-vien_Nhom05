@@ -745,7 +745,7 @@ const processVnpayNotification = async (params) => {
                 });
                 if (activated.count !== 1) throw new Error('Contract payment was already applied');
                 await tx.hoaDon.create({
-                    data: { maHopDong: contract.maHopDong, soTien: payment.amount, phuongThuc: 'VNPAY', nguoiThu: null }
+                    data: { maHopDong: contract.maHopDong, soTien: payment.amount, phuongThuc: 'VNPAY', nguoiThu: null, ngayThanhToan: paidAt }
                 });
                 const room = await tx.phong.findUnique({ where: { maPhong: contract.maPhong }, select: { maToaNha: true } });
                 const bankReference = String(params.vnp_BankTranNo || payment.txnRef).slice(0, 100);
@@ -848,7 +848,7 @@ exports.processPayment = async (req, res) => {
             });
             if (claimed.count !== 1) return null;
             const invoice = await tx.hoaDon.create({
-                data: { maHopDong, soTien: contract.tongTien, phuongThuc: input.method === 'CASH' ? 'COUNTER' : 'TRANSFER', nguoiThu }
+                data: { maHopDong, soTien: contract.tongTien, phuongThuc: input.method === 'CASH' ? 'COUNTER' : 'TRANSFER', nguoiThu, ngayThanhToan: now }
             });
             await tx.financialTransaction.create({
                 data: {

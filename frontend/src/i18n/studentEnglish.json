@@ -449,7 +449,7 @@
   "Đang tải thông tin...": "Loading information...",
   "Bạn chưa có phòng lưu trú.": "You do not have accommodation yet.",
   "Hợp đồng đang chờ thanh toán nên chưa thể gửi yêu cầu chuyển hoặc trả phòng.": "Your contract is awaiting payment, so transfer or checkout requests are not available yet.",
-  "Yêu cầu trả phòng trong vòng 7 ngày kể từ lúc nhân viên xác nhận check-in sẽ tự động hủy hợp đồng và tạo khoản hoàn 100% tiền đã thu; tài chính sẽ thực hiện hoàn tiền.": "Checkout requests within 7 days of staff-confirmed check-in automatically cancel the contract and create a full refund of the amount collected; the finance team processes the refund.",
+  "Yêu cầu trả phòng trong vòng 7 ngày kể từ thời điểm thanh toán hợp đồng thành công sẽ tự động hủy hợp đồng và tạo khoản hoàn 100% tiền đã thu; tài chính sẽ thực hiện hoàn tiền.": "Checkout requests within 7 days of successful contract payment automatically cancel the contract and create a full refund of the amount collected; the finance team processes the refund.",
   "Xin chuyển phòng": "Request a room transfer",
   "Chọn phòng trống muốn chuyển đến.": "Choose an available room to move to.",
   "Xin trả phòng": "Request checkout",

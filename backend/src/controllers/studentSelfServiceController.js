@@ -56,6 +56,8 @@ exports.myHousingRequests = async (req, res) => {
 };
 
 const createStudentHousingRequestController = ({ db = prisma, now = () => new Date() } = {}) => async (req, res) => {
+    // Capture once before database I/O: processing delays must not change eligibility.
+    const requestedAt = now();
     const requestType = String(req.body.requestType || '').trim().toUpperCase();
     const reason = typeof req.body.reason === 'string' ? req.body.reason.trim() : '';
     const maPhongMoi = typeof req.body.maPhongMoi === 'string' ? req.body.maPhongMoi.trim() : '';
@@ -87,12 +89,17 @@ const createStudentHousingRequestController = ({ db = prisma, now = () => new Da
                 if (target.soSinhVienHienTai >= target.soSinhVienToiDa) throw fail(409, 'Phòng đã hết chỗ.');
             }
 
-            const requestedAt = now();
-            const elapsed = contract.checkedInAt ? requestedAt.getTime() - new Date(contract.checkedInAt).getTime() : -1;
+            // The first successful contract receipt starts the cancellation window.
+            // Later payments and key handover must never restart it.
+            const receipts = requestType === 'RETURN' ? await tx.hoaDon.aggregate({
+                where: { maHopDong: contract.maHopDong },
+                _sum: { soTien: true }, _min: { ngayThanhToan: true }
+            }) : null;
+            const paidAt = receipts?._min.ngayThanhToan;
+            const elapsed = paidAt ? requestedAt.getTime() - new Date(paidAt).getTime() : -1;
             const automaticCancellation = requestType === 'RETURN' && elapsed >= 0 && elapsed <= 7 * 24 * 60 * 60 * 1000;
             if (automaticCancellation) {
                 // HoaDon is the receipt for contract payments, including legacy receipts.
-                const receipts = await tx.hoaDon.aggregate({ where: { maHopDong: contract.maHopDong }, _sum: { soTien: true } });
                 const refunds = await tx.financialTransaction.aggregate({
                     where: { invoiceType: 'CONTRACT', invoiceId: contract.maHopDong, transactionType: 'REFUND' }, _sum: { amount: true }
                 });
@@ -102,10 +109,11 @@ const createStudentHousingRequestController = ({ db = prisma, now = () => new Da
                 await tx.phong.updateMany({ where: { maPhong: contract.maPhong, soSinhVienHienTai: { gt: 0 } }, data: { soSinhVienHienTai: { decrement: 1 } } });
                 await tx.studentServiceRegistration.updateMany({ where: { maHopDong: contract.maHopDong, status: 'PENDING' }, data: { status: 'CANCELLED', cancelledAt: requestedAt } });
                 if (amount > 0) await tx.financialTransaction.create({ data: {
-                    transactionType: 'REFUND', amount, method: 'TRANSFER', status: 'NEEDS_REVIEW',
+                    transactionType: 'REFUND', amount, method: 'BANK_TRANSFER', status: 'REQUESTED',
+                    createdAt: requestedAt,
                     invoiceType: 'CONTRACT', invoiceId: contract.maHopDong, maSinhVien: student.maSV,
                     maToaNha: contract.phong.maToaNha, paymentReference: `CANCEL-${contract.maHopDong}`,
-                    description: 'Hoàn 100% tiền hợp đồng sau yêu cầu hủy trong 7 ngày check-in; chờ tài chính thực hiện và xác nhận.'
+                    description: 'Hoàn 100% tiền hợp đồng sau yêu cầu hủy trong 7 ngày kể từ thanh toán thành công; chờ tài chính thực hiện và xác nhận.'
                 } });
             }
             return tx.studentHousingRequest.create({
@@ -122,7 +130,12 @@ const createStudentHousingRequestController = ({ db = prisma, now = () => new Da
             });
         }, { isolationLevel: 'Serializable' });
         return res.status(201).json({ success: true, request, message: request.status === 'APPROVED' ? 'Đã tự động hủy hợp đồng; khoản hoàn 100% đang chờ tài chính thực hiện.' : requestType === 'TRANSFER' ? 'Đã gửi yêu cầu chuyển phòng để nhân viên quản lý hồ sơ xem xét.' : 'Đã gửi yêu cầu để Phòng Chăm sóc người học xem xét.' });
-    } catch (error) { return sendError(res, error, 'Không thể gửi yêu cầu lưu trú.'); }
+    } catch (error) {
+        if (['P2034', 'P2002'].includes(error.code)) {
+            return res.status(409).json({ success: false, message: 'Yêu cầu hoặc hợp đồng vừa được xử lý. Vui lòng tải lại để kiểm tra.' });
+        }
+        return sendError(res, error, 'Không thể gửi yêu cầu lưu trú.');
+    }
 };
 
 exports.createStudentHousingRequestController = createStudentHousingRequestController;

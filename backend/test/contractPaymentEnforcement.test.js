@@ -25,6 +25,8 @@ test('counter collection activates an assigned contract and records its receipt 
     await payments.processPayment({ params: { maHopDong: 'HD1' }, user: { id: 'staff' }, body: { method: 'CASH' }, buildingScope: ['A'] }, res);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(events, ['activated', 100000, ['CONTRACT', 'HD1', 100000]]);
+    assert.ok(res.body.data.invoice.ngayThanhToan instanceof Date);
+    assert.ok(res.body.data.invoice.ngayThanhToan.getTime() <= Date.now());
     events.length = 0;
     const denied = response();
     await payments.processPayment({ params: { maHopDong: 'HD1' }, user: { id: 'staff' }, body: {}, buildingScope: ['B'] }, denied);
@@ -70,7 +72,10 @@ test('a VNPAY payment completed before the deadline activates the pending contra
         hopDong: { findFirst: async () => ({ maHopDong: 'HD1', maSinhVien: 'SV1', maPhong: 'A1', tongTien: 100000, trangThai: 'PENDING_PAYMENT', paymentDueAt: new Date('2026-10-31T09:30:00+07:00') }), updateMany: async () => { events.push('activated'); return { count: 1 }; } },
         phong: { findUnique: async () => ({ maToaNha: 'A' }) },
         financialTransaction: { count: async () => 0, create: async ({ data }) => { events.push(data.status); } },
-        hoaDon: { create: async () => { events.push('receipt'); } }
+        hoaDon: { create: async ({ data }) => {
+            assert.equal(data.ngayThanhToan.toISOString(), '2026-10-31T02:00:00.000Z');
+            events.push('receipt');
+        } }
     });
     const res = response();
     await payments.handleVnpayIpn({ query: { vnp_TmnCode: 'TEST', vnp_TxnRef: 'REF2', vnp_Amount: '10000000', vnp_ResponseCode: '00', vnp_TransactionStatus: '00', vnp_PayDate: '20261031090000' } }, res);
