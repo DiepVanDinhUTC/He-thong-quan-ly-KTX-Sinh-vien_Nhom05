@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import { StudentLanguageSelect, useStudentLanguage } from '../i18n/StudentLanguage';
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -137,7 +138,7 @@ const StudentLayout = () => {
     <div className="fixed inset-0 flex min-h-0 overflow-hidden bg-slate-50 text-slate-800">
       <aside className="hidden h-full min-h-0 w-64 shrink-0 flex-col border-r bg-white px-4 py-4 md:flex">
         <Link to="/student-portal" className="mb-5 flex shrink-0 items-center gap-3 rounded-xl px-2 py-2" aria-label={t("Cổng sinh viên KTX")}>
-          <span className="rounded-xl bg-blue-900 p-2.5 text-white"><Building className="h-5 w-5" /></span>
+          <BrandLogo />
           <span className="min-w-0"><span className="block truncate font-bold text-blue-900">{t("Cổng sinh viên KTX")}</span><span className="text-xs text-gray-500">{t("ĐH GTVT")}</span></span>
         </Link>
         <nav aria-label={t("Điều hướng chính")} className="min-h-0 flex-1 space-y-1 overflow-y-auto">
@@ -162,7 +163,7 @@ const StudentLayout = () => {
       <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden pb-20 md:pb-0">
         <header className="z-30 flex h-16 shrink-0 items-center justify-between border-b bg-white px-4 py-3 shadow-sm sm:px-6">
           <Link to="/student-portal" className="flex min-w-0 items-center gap-2 md:hidden" aria-label={t("Về trang chủ sinh viên")}>
-            <span className="rounded-lg bg-blue-900 p-2 text-white"><Building className="h-4 w-4" /></span>
+            <BrandLogo className="h-8 w-8" />
             <span className="min-w-0"><span className="block truncate text-sm font-bold text-blue-950">{t("Cổng sinh viên KTX")}</span><span className="block text-xs text-slate-500">{roleLabel}</span></span>
           </Link>
           <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">

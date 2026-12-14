@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 /* eslint-disable react/prop-types */
 import React from 'react';
 import { NavLink } from 'react-router-dom';
@@ -50,7 +51,7 @@ const FacilitiesLayout = ({ children, title, description, actions, additionalMen
   return <div className="flex h-screen min-h-0 overflow-hidden bg-gray-50 font-sans text-gray-800">
     <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col bg-blue-950 text-white shadow-lg">
       <NavLink to={homePath} className="flex shrink-0 items-center gap-3 border-b border-blue-900 px-6 py-5" aria-label="Khu vực quản lý cơ sở vật chất">
-        <Building2 className="h-8 w-8 text-blue-200" />
+        <BrandLogo className="h-8 w-8" />
         <span className="min-w-0"><span className="block truncate text-lg font-bold tracking-wide">KTX · CSVC TÒA</span><span className="mt-0.5 block text-xs text-blue-300">Quản lý cơ sở vật chất</span></span>
       </NavLink>
       <nav aria-label="Nghiệp vụ cơ sở vật chất" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5">

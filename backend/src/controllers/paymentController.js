@@ -657,19 +657,9 @@ exports.createVnpayPayment = async (req, res) => {
         if (!Number.isSafeInteger(invoice.amount) || invoice.amount < 5000) {
             return res.status(400).json({ success: false, message: 'Số tiền hóa đơn phải từ 5.000 đồng để thanh toán qua VNPAY.' });
         }
-        const pendingPayment = await prisma.vnpayPayment.findFirst({
-            where: { invoiceType, invoiceId: invoice.id, maSinhVien: invoice.maSinhVien, status: 'PENDING' },
-            orderBy: { createdAt: 'desc' }
-        });
-        const reusePending = pendingPayment
-            && pendingPayment.amount === invoice.amount
-            && Date.now() - pendingPayment.createdAt.getTime() < 15 * 60 * 1000;
-        const txnRef = reusePending
-            ? pendingPayment.txnRef
-            : `KTX${Date.now()}${require('crypto').randomBytes(4).toString('hex')}`;
+        const txnRef = `KTX${Date.now()}${require('crypto').randomBytes(8).toString('hex')}`;
         const orderInfo = `KTX HDON ${invoice.id} SV ${invoice.maSinhVien}`.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 255);
-        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-        const returnUrl = process.env.VNPAY_RETURN_URL || (process.env.NODE_ENV === 'production' ? '' : `${frontendUrl.replace(/\/$/, '')}/bill-payment`);
+        const returnUrl = process.env.VNPAY_RETURN_URL || (process.env.NODE_ENV === 'production' ? '' : `http://localhost:${process.env.PORT || 5000}/api/v1/webhooks/vnpay-return`);
         const paymentUrl = buildPaymentUrl({
             txnRef,
             amount: invoice.amount,
@@ -678,10 +668,7 @@ exports.createVnpayPayment = async (req, res) => {
             returnUrl,
             expiresAt: invoice.expiresAt
         });
-        if (pendingPayment && !reusePending) {
-            await prisma.vnpayPayment.update({ where: { id: pendingPayment.id }, data: { status: 'FAILED' } });
-        }
-        const payment = reusePending ? pendingPayment : await prisma.vnpayPayment.create({
+        const payment = await prisma.vnpayPayment.create({
             data: { txnRef, invoiceType, invoiceId: invoice.id, maSinhVien: invoice.maSinhVien, amount: invoice.amount }
         });
         return res.json({
@@ -702,15 +689,14 @@ exports.createVnpayPayment = async (req, res) => {
     }
 };
 
-exports.handleVnpayIpn = async (req, res) => {
-    const params = req.query || {};
-    if (!verifyCallback(params)) return res.json({ RspCode: '97', Message: 'Invalid signature' });
-    if (params.vnp_TmnCode !== process.env.VNPAY_TMN_CODE) return res.json({ RspCode: '97', Message: 'Invalid merchant' });
+const processVnpayNotification = async (params) => {
+    if (!verifyCallback(params)) return { RspCode: '97', Message: 'Invalid signature' };
+    if (params.vnp_TmnCode !== process.env.VNPAY_TMN_CODE) return { RspCode: '97', Message: 'Invalid merchant' };
     try {
         const payment = await prisma.vnpayPayment.findUnique({ where: { txnRef: String(params.vnp_TxnRef || '') } });
-        if (!payment) return res.json({ RspCode: '01', Message: 'Order not found' });
-        if (['PAID', 'NEEDS_REVIEW'].includes(payment.status)) return res.json({ RspCode: '02', Message: 'Order already confirmed' });
-        if (Number(params.vnp_Amount) !== payment.amount * 100) return res.json({ RspCode: '04', Message: 'Invalid amount' });
+        if (!payment) return { RspCode: '01', Message: 'Order not found' };
+        if (['PAID', 'NEEDS_REVIEW'].includes(payment.status)) return { RspCode: '02', Message: 'Order already confirmed' };
+        if (!/^\d+$/.test(params.vnp_Amount || '') || Number(params.vnp_Amount) !== payment.amount * 100) return { RspCode: '04', Message: 'Invalid amount' };
 
         const successful = params.vnp_ResponseCode === '00' && params.vnp_TransactionStatus === '00';
         if (!successful) {
@@ -718,10 +704,10 @@ exports.handleVnpayIpn = async (req, res) => {
                 where: { id: payment.id, status: 'PENDING' },
                 data: { status: 'FAILED', responseCode: String(params.vnp_ResponseCode || '').slice(0, 2) }
             });
-            return res.json({ RspCode: '00', Message: 'Confirm Success' });
+            return { RspCode: '00', Message: 'Confirm Success' };
         }
 
-        await prisma.$transaction(async (tx) => {
+        await runInvoiceTransaction(prisma, async (tx) => {
             const paidAt = params.vnp_PayDate ? parseVnpayPayDate(params.vnp_PayDate) : new Date();
             const claimed = await tx.vnpayPayment.updateMany({
                 where: { id: payment.id, status: { in: ['PENDING', 'FAILED'] } },
@@ -741,7 +727,7 @@ exports.handleVnpayIpn = async (req, res) => {
                     where: { maHopDong: payment.invoiceId, maSinhVien: payment.maSinhVien }
                 });
                 if (!contract || Math.round(contract.tongTien) !== payment.amount) throw new Error('Invoice no longer matches VNPAY payment');
-                if (contract.paymentDueAt && (contract.trangThai !== 'PENDING_PAYMENT' || paidAt.getTime() >= new Date(contract.paymentDueAt).getTime())) {
+                if (contract.trangThai !== 'PENDING_PAYMENT' || (contract.paymentDueAt && paidAt.getTime() >= new Date(contract.paymentDueAt).getTime())) {
                     const room = await tx.phong.findUnique({ where: { maPhong: contract.maPhong }, select: { maToaNha: true } });
                     await tx.vnpayPayment.update({ where: { id: payment.id }, data: { status: 'NEEDS_REVIEW' } });
                     await tx.financialTransaction.create({ data: {
@@ -774,10 +760,21 @@ exports.handleVnpayIpn = async (req, res) => {
                 });
             } else {
                 const invoice = await tx.monthlyInvoice.findFirst({
-                    where: { id: payment.invoiceId, maSinhVien: payment.maSinhVien, status: 'UNPAID', totalAmount: payment.amount },
+                    where: { id: payment.invoiceId, maSinhVien: payment.maSinhVien },
                     include: { hopDong: { include: { phong: { select: { maToaNha: true } } } }, militaryUtilityPeriod: { include: { phong: { select: { maToaNha: true } } } } }
                 });
                 if (!invoice) throw new Error('Monthly invoice no longer matches VNPAY payment');
+                if (invoice.status !== 'UNPAID' || invoice.totalAmount !== payment.amount) {
+                    await tx.vnpayPayment.update({ where: { id: payment.id }, data: { status: 'NEEDS_REVIEW' } });
+                    await tx.financialTransaction.create({ data: {
+                        transactionType: 'COLLECTION', amount: payment.amount, method: 'VNPAY', status: 'NEEDS_REVIEW',
+                        invoiceType: 'MONTHLY', invoiceId: invoice.id, maSinhVien: payment.maSinhVien,
+                        maToaNha: invoiceRoom(invoice)?.maToaNha || null,
+                        bankReference: String(params.vnp_BankTranNo || payment.txnRef).slice(0, 100),
+                        paymentReference: payment.txnRef, description: 'Hóa đơn đã thanh toán hoặc thay đổi số tiền; cần đối soát và xử lý hoàn tiền.'
+                    } });
+                    return;
+                }
                 await tx.monthlyInvoice.update({ where: { id: invoice.id }, data: { status: 'PAID' } });
                 const bankReference = String(params.vnp_BankTranNo || payment.txnRef).slice(0, 100);
                 await tx.financialTransaction.create({
@@ -790,12 +787,36 @@ exports.handleVnpayIpn = async (req, res) => {
                     }
                 });
             }
-        }, { isolationLevel: 'Serializable' });
-        return res.json({ RspCode: '00', Message: 'Confirm Success' });
+        });
+        return { RspCode: '00', Message: 'Confirm Success' };
     } catch (error) {
         console.error(`[payments.vnpay.ipn] ${error.code || 'ERROR'}: ${error.message}`);
-        return res.json({ RspCode: '99', Message: 'Processing error' });
+        return { RspCode: '99', Message: 'Processing error' };
     }
+};
+
+// Production settlement is handled only by the server-to-server IPN.
+exports.handleVnpayIpn = async (req, res) => res.json(await processVnpayNotification(req.query || {}));
+
+exports.handleVnpayReturn = async (req, res) => {
+    const params = req.query || {};
+    res.set('Cache-Control', 'no-store');
+    if (!verifyCallback(params) || params.vnp_TmnCode !== process.env.VNPAY_TMN_CODE || !params.vnp_TxnRef) {
+        return res.status(400).json({ success: false, message: 'Kết quả thanh toán VNPAY không hợp lệ.' });
+    }
+    // Sandbox has no public IPN when developing on localhost. Reuse all IPN
+    // checks for the authentic signed return, never for a live gateway.
+    const sandbox = process.env.NODE_ENV !== 'production'
+        && (process.env.VNPAY_URL || 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html') === 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html';
+    if (sandbox) {
+        const result = await processVnpayNotification(params);
+        if (!['00', '02'].includes(result.RspCode)) {
+            return res.status(result.RspCode === '99' ? 503 : 400).json({ success: false, message: 'Chưa thể ghi nhận kết quả thanh toán. Vui lòng tải lại trang này.', code: result.RspCode });
+        }
+    }
+    const target = new URL('/bill-payment', process.env.FRONTEND_URL || 'http://localhost:5173');
+    target.searchParams.set('vnp_TxnRef', params.vnp_TxnRef);
+    return res.redirect(303, target.href);
 };
 
 const parseVnpayPayDate = (value) => {

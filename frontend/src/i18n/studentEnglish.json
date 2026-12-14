@@ -550,5 +550,11 @@
   "Không thể tải thiết bị của phòng. Hãy thử lại.": "Unable to load room equipment. Please try again.",
   "Thiết bị không thuộc phòng hiện tại. Hãy tải lại danh sách thiết bị.": "This equipment does not belong to your current room. Please reload the equipment list.",
   "Thiết bị liên kết:": "Linked equipment:",
-  "Báo hỏng: {0}": "Report fault: {0}"
+  "Báo hỏng: {0}": "Report fault: {0}",
+  "Thanh toán VNPAY và tra cứu biên lai": "Pay with VNPAY and view receipts",
+  "Thanh toán VNPAY": "Pay with VNPAY",
+  "Chọn phương thức được hỗ trợ trên cổng VNPAY. Hóa đơn được gạch nợ sau khi hệ thống xác nhận thanh toán.": "Choose a supported payment method on VNPAY. The invoice is settled after payment is verified.",
+  "Đang kiểm tra kết quả thanh toán VNPAY…": "Checking your VNPAY payment…",
+  "Giao dịch cần đối soát. Vui lòng liên hệ bộ phận thu phí.": "This payment needs review. Please contact the billing office.",
+  "đang chờ đối soát. Vui lòng liên hệ bộ phận thu phí.": "is awaiting review. Please contact the billing office."
 }

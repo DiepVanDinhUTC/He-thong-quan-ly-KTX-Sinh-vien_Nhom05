@@ -1,67 +1,67 @@
-# Thanh toán hóa đơn VNPAY
+# Thanh toán VNPAY
 
-Sinh viên có thể thanh toán phí hợp đồng lưu trú hoặc hóa đơn tháng qua VNPAY-QR. Mỗi giao dịch lưu mã hóa đơn, mã sinh viên, số tiền, mã giao dịch VNPAY và trạng thái. Backend chỉ kích hoạt hợp đồng/gạch nợ hóa đơn sau khi IPN của VNPAY xác thực chữ ký, mã terminal, số tiền và tham chiếu giao dịch. Biên lai thành công hiển thị trong tab **Biên lai**.
+Sinh viên và học viên quân sự có thể thanh toán phí hợp đồng và hóa đơn tháng. Backend kiểm tra chủ hóa đơn, trạng thái, hạn thanh toán và số tiền tối thiểu 5.000 đồng trước khi tạo URL có chữ ký HMAC-SHA512. Mỗi lần mở thanh toán có mã giao dịch riêng; giao dịch cũ vẫn nhận được xác nhận nếu người dùng đã thanh toán ở tab khác.
 
-## Cấu hình
+## Chạy Sandbox tại local
 
-Thêm các biến sau vào môi trường backend:
+Cấu hình `backend/.env`:
 
 ```env
 VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-VNPAY_TMN_CODE=<terminal code VNPAY cấp>
-VNPAY_HASH_SECRET=<secret key VNPAY cấp>
-VNPAY_BANK_CODE=VNPAYQR
-VNPAY_RETURN_URL=https://<frontend-domain>/bill-payment
+VNPAY_TMN_CODE=<terminal Sandbox do VNPAY cấp>
+VNPAY_HASH_SECRET=<secret Sandbox do VNPAY cấp>
+VNPAY_BANK_CODE=
+VNPAY_RETURN_URL=http://localhost:5000/api/v1/webhooks/vnpay-return
+FRONTEND_URL=http://localhost:5173
 ```
 
-`VNPAY_BANK_CODE=VNPAYQR` chọn thẳng phương thức QR. Nếu merchant sandbox báo phương thức này không hỗ trợ, đặt `VNPAY_BANK_CODE=` để VNPAY hiển thị các phương thức đang bật cho merchant; sau khi VNPAY bật QR cho website, có thể đặt lại `VNPAYQR`.
+Chạy `npm run dev` từ thư mục gốc. Khởi động lại backend sau khi đổi `.env`. Nếu dùng cổng khác, cập nhật các URL tương ứng. Bỏ trống `VNPAY_BANK_CODE` để chọn phương thức trên cổng thanh toán; chỉ đặt `VNPAYQR` khi merchant đã được bật QR, hoặc `NCB` để chọn thẻ NCB Sandbox.
 
-Đăng ký IPN tại cấu hình merchant VNPAY trỏ tới endpoint HTTPS công khai:
+Không cần tiến trình relay ở cổng 5002. Backend chính nhận kết quả tại `/api/v1/webhooks/vnpay-return`, kiểm tra chữ ký, terminal, mã giao dịch và số tiền rồi dùng chung bộ xử lý IPN. Cơ chế xử lý từ browser return chỉ bật với URL Sandbox chính xác và `NODE_ENV` khác `production`. Sau đó chuyển về `/bill-payment` để giao diện đọc trạng thái đã lưu tại backend.
+
+Bộ relay cũ và lệnh `npm run vnpay:sandbox-relay` vẫn được giữ để tương thích, nhưng không cần cho cấu hình mới.
+
+## Kiểm tra thủ công
+
+1. Đăng nhập sinh viên, mở **Hóa đơn & thanh toán**, chọn hóa đơn chưa thanh toán từ 5.000 đồng.
+2. Bấm **Thanh toán VNPAY**, chọn thẻ nội địa và NCB. Dùng thông tin thử nghiệm được công bố tại [VNPAY Demo](https://sandbox.vnpayment.vn/apis/vnpay-demo/).
+3. Sau thanh toán, kiểm tra hóa đơn đã thanh toán, biên lai và sổ thu chi. Với phí hợp đồng, hợp đồng chuyển sang `ACTIVE`.
+4. Hủy giao dịch và thử lại: hóa đơn vẫn chưa thanh toán, lần thử mới có mã giao dịch khác.
+5. Callback lặp không tạo thêm khoản thu. Khoản tiền nhận cho hóa đơn đã thanh toán, hóa đơn tháng đổi số tiền hoặc hợp đồng hết hạn/đã đóng được giữ ở `NEEDS_REVIEW` để bộ phận thu phí đối soát.
+
+## Production
+
+```env
+NODE_ENV=production
+VNPAY_URL=https://pay.vnpay.vn/vpcpay.html
+VNPAY_TMN_CODE=<terminal production>
+VNPAY_HASH_SECRET=<secret production>
+VNPAY_BANK_CODE=
+VNPAY_RETURN_URL=https://<backend-domain>/api/v1/webhooks/vnpay-return
+FRONTEND_URL=https://<frontend-domain>
+```
+
+Đăng ký IPN HTTPS công khai với merchant VNPAY:
 
 ```text
 https://<backend-domain>/api/v1/webhooks/vnpay-ipn
 ```
 
-VNPAY yêu cầu IPN server-to-server có thể truy cập qua HTTPS. Khai báo URL IPN trong trang merchant VNPAY. Mã QR động VNPAY được hiển thị trên cổng thanh toán sau khi sinh viên mở giao dịch.
+Trong production, browser return chỉ xác thực kết quả và chuyển về giao diện. Chỉ IPN server-to-server cập nhật thanh toán. Nếu IPN chưa đến, giao diện đợi đối soát, không tự coi tham số trên trình duyệt là thanh toán thành công. Giao dịch cơ sở dữ liệu dùng mức cô lập Serializable và thử lại khi gặp xung đột ghi.
 
-## Cập nhật cơ sở dữ liệu
+## Cơ sở dữ liệu và kiểm thử
 
-Chạy từ thư mục `backend`:
+Nếu cơ sở dữ liệu chưa có bảng VNPAY_PAYMENT, chạy từ `backend`:
 
 ```powershell
 npx prisma db execute --file .\migrations\20261023_vnpay_invoice_payments.sql --schema .\prisma\schema.prisma
 npx prisma generate
 ```
 
-Thay thông tin sandbox bằng thông tin merchant thật trước khi triển khai production.
-
-## Thử thanh toán thành công trên máy local
-
-Để thử bằng thẻ NCB Sandbox khi chưa có IPN HTTPS công khai, chạy thêm bộ chuyển tiếp kết quả Sandbox:
+Kiểm thử không gọi ngân hàng hoặc ghi cơ sở dữ liệu thật:
 
 ```powershell
-npm run vnpay:sandbox-relay
+node --test test/vnpayPayment.test.js test/vnpaySandboxRelay.test.js test/contractPaymentEnforcement.test.js
 ```
 
-Trong `backend/.env`, giữ `VNPAY_URL=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html`, dùng thông tin merchant Sandbox và đặt:
-
-```env
-VNPAY_RETURN_URL=http://127.0.0.1:5002/vnpay-return
-VNPAY_BANK_CODE=
-```
-
-Khởi động lại backend sau khi đổi `.env`. Mặc định bộ chuyển tiếp gọi backend tại `http://localhost:5000` và đưa trình duyệt về `http://localhost:5173/bill-payment`. Có thể đổi các origin local bằng `VNPAY_TEST_BACKEND_URL`, `VNPAY_TEST_FRONTEND_URL` và cổng lắng nghe bằng `VNPAY_TEST_RELAY_PORT`.
-
-1. Đăng nhập tài khoản sinh viên demo, mở **Hóa đơn & thanh toán** và chọn một hóa đơn đang chờ có số tiền từ **5.000 đồng**. Không dùng hóa đơn 1 đồng vì API sẽ từ chối tạo giao dịch.
-2. Bấm thanh toán VNPAY, chọn **Thẻ nội địa / tài khoản ngân hàng**, rồi chọn **NCB**.
-3. Dùng [thẻ thử VNPAY công bố](https://sandbox.vnpayment.vn/apis/vnpay-demo/): số thẻ `9704198526191432198`, tên `NGUYEN VAN A`, ngày phát hành `07/15`, OTP `123456`.
-4. Sau khi VNPAY trả kết quả, bộ chuyển tiếp kiểm tra chữ ký và merchant rồi gửi nguyên kết quả có chữ ký đến bộ xử lý IPN đang có. Backend tiếp tục kiểm tra hóa đơn, số tiền và trạng thái giao dịch trước khi gạch nợ. Trình duyệt được đưa về trang sinh viên để hiển thị **Biên lai**.
-5. Với phí hợp đồng, kết quả mong đợi là giao dịch VNPAY `PAID`, hợp đồng `ACTIVE`, một biên lai VNPAY và một khoản thu trong sổ tài chính. Với hóa đơn tháng, hóa đơn chuyển sang `PAID`. Callback lặp không tạo thêm khoản thu.
-
-Bộ chuyển tiếp chỉ lắng nghe trên loopback và từ chối chạy trong `production` hoặc với cổng VNPAY thật. Nó không tự tạo chữ ký, không giả lập xác nhận ngân hàng và không trực tiếp sửa trạng thái hóa đơn. Luồng production vẫn dùng IPN HTTPS do VNPAY gọi trực tiếp như phần cấu hình ở trên.
-
-Chạy kiểm thử riêng cho bộ chuyển tiếp:
-
-```powershell
-node --test test/vnpaySandboxRelay.test.js
-```
+Tham khảo [đặc tả kết nối VNPAY 2.1.0](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html).
