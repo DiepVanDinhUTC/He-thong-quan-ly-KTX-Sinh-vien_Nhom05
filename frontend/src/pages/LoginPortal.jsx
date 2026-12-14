@@ -1,3 +1,4 @@
+import BrandLogo from '../components/BrandLogo';
 import { StudentLanguageSelect, useStudentLanguage } from '../i18n/StudentLanguage';
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
@@ -6,7 +7,6 @@ import { authApi } from '../services/authApi';
 import { loginSuccess } from '../store/authSlice';
 import { homeForRole } from '../utils/accessControl';
 import {
-  Building,
   User,
   Lock,
   Eye,
@@ -72,9 +72,7 @@ const LoginPortal = () => {
         <div className="absolute bottom-[-10%] left-[20%] w-96 h-96 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-40 animate-blob animation-delay-4000"></div>
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center shadow-lg">
-            <Building className="w-7 h-7 text-blue-900" />
-          </div>
+          <BrandLogo className="h-12 w-12 rounded-xl ring-1 ring-white/25" />
           <span className="text-2xl font-black tracking-wider text-white">CampusLodge.</span>
         </div>
 
@@ -100,9 +98,7 @@ const LoginPortal = () => {
       <div className="w-full lg:w-1/2 flex items-center justify-center p-6 sm:p-12 relative overflow-y-auto">
         
         <div className="absolute top-8 left-8 flex items-center gap-2 lg:hidden">
-          <div className="w-8 h-8 bg-blue-900 rounded-lg flex items-center justify-center shadow-sm">
-            <Building className="w-5 h-5 text-white" />
-          </div>
+          <BrandLogo className="h-8 w-8" />
           <span className="text-xl font-black tracking-wider text-blue-900">CampusLodge.</span>
         </div>
 

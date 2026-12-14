@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 /* eslint-disable react/prop-types */
 import React, { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -26,7 +27,7 @@ const MedicalLayout = ({ title, actions, children }) => {
   return <div className="flex h-screen min-h-0 overflow-hidden bg-slate-50 font-sans text-slate-800">
     <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col bg-blue-950 text-white">
       <Link to="/medical" className="flex items-center gap-3 border-b border-blue-900 px-6 py-5">
-        <HeartPulse className="h-8 w-8 shrink-0 text-blue-200" /><span className="text-lg font-bold tracking-wide">KTX · Y TẾ</span>
+        <BrandLogo className="h-8 w-8" /><span className="text-lg font-bold tracking-wide">KTX · Y TẾ</span>
       </Link>
       <nav aria-label="Nghiệp vụ y tế" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5">
         <DashboardNavLink />

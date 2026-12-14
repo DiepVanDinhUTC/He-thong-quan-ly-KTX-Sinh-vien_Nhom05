@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 /* eslint-disable react/prop-types */
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -73,9 +74,7 @@ const Sidebar = ({ additionalMenuItems = [] }) => {
       {/* 1. Brand / Logo Area */}
       <div className="h-16 flex items-center justify-center px-4 border-b border-gray-100 shrink-0">
         <div className={`flex items-center gap-3 overflow-hidden ${isCollapsed ? 'justify-center' : 'w-full px-2'}`}>
-          <div className="w-10 h-10 bg-blue-900 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
-            <Building2 className="w-5 h-5 text-white" />
-          </div>
+          <BrandLogo />
           {!isCollapsed && (
             <div className="flex flex-col whitespace-nowrap">
               <span className="text-lg font-black tracking-tight text-blue-900 leading-none">CampusLodge</span>

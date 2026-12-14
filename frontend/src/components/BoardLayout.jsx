@@ -1,3 +1,4 @@
+import BrandLogo from './BrandLogo';
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -25,6 +26,7 @@ const BoardLayout = () => {
   const contentScrollRef = useRef(null);
   const [contentVersion, setContentVersion] = useState(0);
   const isBoardLeader = ['BOARD_CHAIR', 'BOARD_DEPUTY'].includes(role);
+  const isAdminBoardWorkspace = role === 'ADMIN' && menuItems.some(({ to }) => to === location.pathname);
   const visibleItems = menuItems.filter(({ to }) => roleCanAccess(role, to));
   const activeItem = visibleItems.find(({ to }) => to === location.pathname);
 
@@ -32,13 +34,13 @@ const BoardLayout = () => {
     contentScrollRef.current?.scrollTo({ top: 0 });
   }, [location.pathname]);
 
-  if (!isBoardLeader) return <Outlet />;
+  if (!isBoardLeader && !isAdminBoardWorkspace) return <Outlet />;
 
   return <BoardWorkspaceContext.Provider value={true}>
     <div className="flex h-screen min-h-0 overflow-hidden bg-slate-50 font-sans text-slate-800">
       <aside className="flex h-full min-h-0 w-64 shrink-0 flex-col bg-blue-950 text-white">
         <Link to="/" className="flex items-center gap-3 border-b border-blue-900 px-6 py-5">
-          <Shield className="h-8 w-8 shrink-0 text-blue-200" /><span className="text-lg font-bold tracking-wide">KTX · QUẢN LÝ</span>
+          <BrandLogo className="h-8 w-8" /><span className="text-lg font-bold tracking-wide">KTX · QUẢN LÝ</span>
         </Link>
         <nav aria-label="Nghiệp vụ Phòng Chăm sóc người học" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5">
           {visibleItems.map(({ to, label, Icon }) => <NavLink key={to} to={to} end className={({ isActive }) => `flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition ${isActive ? 'bg-blue-800 font-semibold text-white' : 'text-blue-200 hover:bg-blue-900 hover:text-white'}`}>
@@ -51,7 +53,7 @@ const BoardLayout = () => {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-6 py-4 shadow-sm sm:px-8">
-          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">{role === 'BOARD_CHAIR' ? 'Trưởng Phòng Chăm sóc người học' : 'Phó Phòng Chăm sóc người học'}</p><h1 className="mt-1 text-xl font-bold text-slate-900">{activeItem?.label || 'Phòng Chăm sóc người học'}</h1></div>
+          <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">{role === 'ADMIN' ? 'Phòng Chăm sóc người học' : role === 'BOARD_CHAIR' ? 'Trưởng Phòng Chăm sóc người học' : 'Phó Phòng Chăm sóc người học'}</p><h1 className="mt-1 text-xl font-bold text-slate-900">{activeItem?.label || 'Phòng Chăm sóc người học'}</h1></div>
           <button type="button" onClick={() => setContentVersion((version) => version + 1)} className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"><RefreshCw className="h-4 w-4" />Tải lại mục này</button>
         </header>
         <main ref={contentScrollRef} className="min-h-0 flex-1 overflow-y-auto">

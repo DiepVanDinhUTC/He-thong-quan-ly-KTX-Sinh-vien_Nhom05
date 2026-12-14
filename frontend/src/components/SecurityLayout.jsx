@@ -1,7 +1,7 @@
+import BrandLogo from './BrandLogo';
 /* eslint-disable react/prop-types */
 import React, { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
 import AdminUserProfile from './AdminUserProfile';
 import { securitySections } from '../utils/securityNavigation';
 import DashboardNavLink from './DashboardNavLink';
@@ -17,7 +17,7 @@ const SecurityLayout = ({ title, description, actions, children }) => {
   return <div className="flex h-screen min-h-0 overflow-hidden bg-slate-50 font-sans text-slate-800">
     <aside className="flex h-full min-h-0 w-20 shrink-0 flex-col bg-blue-950 text-white md:w-72">
       <Link to="/security" aria-label="Trang chủ trật tự trị an" className="flex items-center justify-center gap-3 border-b border-blue-900 px-3 py-5 md:justify-start md:px-6">
-        <ShieldCheck className="h-8 w-8 shrink-0 text-blue-200" />
+        <BrandLogo className="h-8 w-8" />
         <span className="hidden md:block"><span className="block text-lg font-bold tracking-wide">KTX · TRỊ AN</span><span className="mt-0.5 block text-xs text-blue-300">Trật tự và an ninh nội trú</span></span>
       </Link>
       <nav aria-label="Nghiệp vụ trật tự trị an" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-5">

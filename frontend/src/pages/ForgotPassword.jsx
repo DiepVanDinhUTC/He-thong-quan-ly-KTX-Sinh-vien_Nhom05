@@ -1,7 +1,8 @@
+import BrandLogo from '../components/BrandLogo';
 import { StudentLanguageSelect, useStudentLanguage } from '../i18n/StudentLanguage';
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Building, KeyRound, Mail } from 'lucide-react';
+import { ArrowLeft, KeyRound, Mail } from 'lucide-react';
 import { authApi } from '../services/authApi';
 
 export default function ForgotPassword() {
@@ -55,9 +56,7 @@ export default function ForgotPassword() {
         <div className="mb-4 flex justify-end"><StudentLanguageSelect /></div>
         <Link to="/login" className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-blue-700">
           <ArrowLeft size={16} />{' ' + t("Quay lại đăng nhập")}</Link>
-        <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-          <Building size={24} />
-        </div>
+        <BrandLogo className="mb-6 h-12 w-12" />
         <h1 className="text-2xl font-bold text-slate-900">{t("Quên mật khẩu sinh viên")}</h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">{t("Nhập mã sinh viên hoặc email đã đăng ký. Mã xác minh có hiệu lực trong 10 phút.")}</p>
 
