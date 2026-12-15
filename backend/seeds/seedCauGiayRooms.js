@@ -1,5 +1,5 @@
 const { randomUUID } = require('crypto');
-const { ROOM_TYPES } = require('./src/config/roomTypes');
+const { ROOM_TYPES } = require('../src/config/roomTypes');
 
 const khu = { maKhu: 'KHU_03CG', tenKhu: 'Khu số 3 Cầu Giấy', diaChi: 'Số 3, Cầu Giấy, Hà Nội' };
 const buildings = [

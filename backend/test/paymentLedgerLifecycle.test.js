@@ -1,0 +1,74 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { load, spy, invoke, rejects, database } = require('./helpers/controllerHarness.cjs');
+function setup() {
+    const db = database(['monthlyInvoice', 'hopDong', 'financialTransaction', 'vnpayPayment', 'hoaDon', 'maintenanceTicket']);
+    return { db, c: load('src/controllers/paymentController.js', { '../config/prisma': db }) };
+}
+const invoice = overrides => ({ id: 'M1', maSinhVien: 'SV1', status: 'UNPAID', totalAmount: 100000, hopDong: { phong: { maToaNha: 'A1' } }, ...overrides });
+test('monthly collection scopes invoices, claims payment once and invalidates pending online checkouts', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { db, c } = setup();
+    const req = { params: { invoiceId: 'M1' }, body: { method: 'CASH' } };
+    await invoke(c.collectMonthlyInvoice, {}, 400); await invoke(c.collectMonthlyInvoice, req, 404);
+    let row = invoice(); db.monthlyInvoice.findUnique = spy(async () => row);
+    await invoke(c.collectMonthlyInvoice, { ...req, buildingScope: ['B1'] }, 404);
+    row.status = 'PAID'; await invoke(c.collectMonthlyInvoice, req, 409);
+    row.status = 'UNPAID'; row.totalAmount = 0; await invoke(c.collectMonthlyInvoice, req, 400);
+    row.totalAmount = 100000;
+    const result = await invoke(c.collectMonthlyInvoice, req);
+    assert.equal(result.transaction.amount, 100000); assert.equal(result.transaction.status, 'CONFIRMED');
+    assert.equal(db.monthlyInvoice.updateMany.calls[0][0].where.status, 'UNPAID');
+    assert.equal(db.vnpayPayment.updateMany.calls[0][0].data.status, 'FAILED');
+    db.monthlyInvoice.updateMany = spy(async () => ({ count: 0 })); await invoke(c.collectMonthlyInvoice, req, 409);
+    db.monthlyInvoice.findUnique = rejects(); await invoke(c.collectMonthlyInvoice, req, 500);
+});
+test('refund requests never exceed collected money and remain pending treasury execution', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { db, c } = setup();
+    const req = { params: { invoiceId: 'M1' }, body: { method: 'CASH', amount: 50000, reason: 'Overpayment correction' } };
+    await invoke(c.refundMonthlyInvoice, {}, 400); await invoke(c.refundMonthlyInvoice, req, 404);
+    let row = invoice(); db.monthlyInvoice.findUnique = spy(async () => row);
+    await invoke(c.refundMonthlyInvoice, req, 409);
+    row.status = 'PAID'; db.financialTransaction.aggregate = spy(async () => ({ _sum: { amount: 60000 } }));
+    await invoke(c.refundMonthlyInvoice, req, 400);
+    db.financialTransaction.aggregate = spy(async () => ({ _sum: { amount: null } }));
+    const result = await invoke(c.refundMonthlyInvoice, req);
+    assert.equal(result.transaction.status, 'REQUESTED'); assert.equal(result.transaction.transactionType, 'REFUND');
+    assert.equal(db.monthlyInvoice.update.calls.length, 0);
+    db.$transaction = rejects(); await invoke(c.refundMonthlyInvoice, req, 500);
+});
+test('repair expenses require a completed in-scope ticket and cannot be recorded twice', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { db, c } = setup();
+    await invoke(c.getRepairTickets);
+    assert.equal(db.maintenanceTicket.findMany.calls[0][0].where.status, 'COMPLETED');
+    const req = { body: { ticketId: 'T1', amount: 10000, method: 'CASH' } };
+    await invoke(c.recordRepairExpense, {}, 400); await invoke(c.recordRepairExpense, req, 404);
+    db.maintenanceTicket.findUnique = spy(async () => ({ id: 'T1', status: 'COMPLETED', title: 'Desk', phong: { maToaNha: 'A1', soPhong: '101' } }));
+    await invoke(c.recordRepairExpense, { ...req, buildingScope: ['B1'] }, 404);
+    const result = await invoke(c.recordRepairExpense, req, 201);
+    assert.equal(result.transaction.status, 'REQUESTED'); assert.equal(result.transaction.transactionType, 'REPAIR_EXPENSE');
+    assert.equal(result.transaction.ticketId, 'T1');
+    db.financialTransaction.findFirst = spy(async () => ({ id: 'OLD' })); await invoke(c.recordRepairExpense, req, 409);
+    db.financialTransaction.findFirst = rejects(); await invoke(c.recordRepairExpense, req, 500);
+    db.maintenanceTicket.findMany = rejects(); await invoke(c.getRepairTickets, {}, 500);
+});
+test('ledger combines legacy receipts with online payments without duplicating represented entries', async (t) => {
+    t.mock.method(console, 'error', () => {});
+    const { db, c } = setup();
+    const entries = [{ id: 'F1', invoiceType: 'CONTRACT', invoiceId: 'HD1', transactionType: 'COLLECTION', createdAt: '2020-02-03' }];
+    db.financialTransaction.findMany = spy(async ({ where }) => where.paymentReference ? [{ paymentReference: 'REPRESENTED' }] : entries);
+    db.vnpayPayment.findMany = spy(async () => [{ id: 'V1', txnRef: 'LEGACY', amount: 100, paidAt: '2020-02-02', bankCode: 'BANK' }, { id: 'V2', txnRef: 'REPRESENTED', paidAt: '2020-02-01' }]);
+    const receipt = { maHoaDon: 'R1', maHopDong: 'HD2', soTien: 200, phuongThuc: 'CASH', ngayThanhToan: '2020-02-01', hopDong: { maSinhVien: 'SV1', phong: { maToaNha: 'A1', toaNha: {} }, sinhVien: {} }, nhanVien: { hoTen: 'Staff' } };
+    db.hoaDon.findMany = spy(async () => [receipt, { ...receipt, maHopDong: 'HD1' }]);
+    db.monthlyInvoice.findMany = spy(async () => [{ id: 'M1' }]); db.hopDong.findMany = spy(async () => [{ maHopDong: 'HD1' }]);
+    await invoke(c.listFinancialTransactions, { query: { period: 'bad' } }, 400);
+    const result = await invoke(c.listFinancialTransactions, { query: { period: '2020-02' } });
+    assert.deepEqual(result.transactions.map(x => x.id), ['F1', 'vnpay-V1', 'receipt-R1']);
+    const filter = db.vnpayPayment.findMany.calls[0][0].where;
+    assert.deepEqual(filter.OR[0].invoiceId.in, ['M1']); assert.ok(filter.paidAt.gte instanceof Date);
+    await invoke(c.listFinancialTransactions, { buildingScope: null });
+    assert.equal(db.vnpayPayment.findMany.calls[1][0].where.OR, undefined);
+    db.financialTransaction.findMany = rejects(); await invoke(c.listFinancialTransactions, {}, 500);
+});

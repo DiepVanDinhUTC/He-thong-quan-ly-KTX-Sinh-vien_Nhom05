@@ -2,8 +2,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NavLink, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeftRight, CheckCircle2, ClipboardCheck, DoorOpen, FileCheck2, RefreshCw,
-  Shield, ShieldAlert, Users, XCircle
+  ArrowLeftRight, CheckCircle2, DoorOpen, Home, RefreshCw,
+  Shield, XCircle
 } from 'lucide-react';
 import AdminUserProfile from '../components/AdminUserProfile';
 import DashboardNavLink from '../components/DashboardNavLink';
@@ -11,19 +11,16 @@ import ListPagination, { useListPagination } from '../components/ListPagination'
 import StaffHomeContent from '../components/StaffHomeContent';
 import StudentManagement from './StudentManagement';
 import ContractManagement from './ContractManagement';
-import ResidenceRegistrationManagement from './ResidenceRegistrationManagement';
 import SelfServiceManagement from './SelfServiceManagement';
 import TemporaryResidenceManagement from './TemporaryResidenceManagement';
 import { housingApi } from '../services/housingApi';
 import DisciplineManagement from '../components/DisciplineManagement';
 import { currentHousingDate, housingPeriodEnd, defaultHousingAmount } from '../utils/housingBilling';
+import { archivistSections } from '../utils/staffNavigation';
 
 const tabs = [
-  { id: 'students', label: 'Hồ sơ sinh viên', Icon: Users },
-  { id: 'temporary-residence', label: 'Đăng ký tạm trú', Icon: FileCheck2 },
-  { id: 'applications', label: 'Hợp đồng lưu trú', Icon: ClipboardCheck },
-  { id: 'rooms', label: 'Xếp / chuyển phòng', Icon: DoorOpen },
-  { id: 'discipline', label: 'Thông tin & kỷ luật', Icon: ShieldAlert },
+  { id: 'home', to: '/archive-management', label: 'Trang chủ', Icon: Home },
+  ...archivistSections,
 ];
 
 const localDate = currentHousingDate;
@@ -187,11 +184,10 @@ const RoomAssignments = () => {
 
 const ArchivistWorkspace = () => {
   const contentScrollRef = useRef(null);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requestedSection = searchParams.get('section') === 'transfers' ? 'rooms' : searchParams.get('section');
+  const [searchParams] = useSearchParams();
+  const requestedSection = ({ transfers: 'rooms', 'temporary-residence': 'residence-registration' })[searchParams.get('section')] || searchParams.get('section');
   const active = tabs.find((tab) => tab.id === requestedSection) || tabs[0];
   const activeTab = active.id;
-  const setActiveTab = (section) => setSearchParams(section === 'home' ? {} : { section });
   const [panelKey, setPanelKey] = useState(0);
   const [roomKey, setRoomKey] = useState(0);
   const [roomView, setRoomView] = useState(searchParams.get('section') === 'transfers' ? 'requests' : 'assignments');
@@ -203,7 +199,7 @@ const ArchivistWorkspace = () => {
       <NavLink to="/archive-management" className="flex items-center gap-3 border-b border-blue-900 px-6 py-5"><Shield className="h-8 w-8 text-blue-200" /><span className="text-lg font-bold tracking-wide">KTX · HỒ SƠ</span></NavLink>
       <nav aria-label="Nghiệp vụ hồ sơ lưu trữ" className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-5">
         <DashboardNavLink />
-        {tabs.map(({ id, label, Icon }) => <button key={id} type="button" onClick={() => setActiveTab(id)} className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition ${activeTab === id ? 'bg-blue-800 font-semibold text-white' : 'text-blue-200 hover:bg-blue-900 hover:text-white'}`}><Icon className="h-5 w-5" />{label}</button>)}
+        {tabs.map(({ id, to, label, Icon }) => <NavLink key={id} to={to} aria-current={activeTab === id ? 'page' : 'false'} className={`flex w-full items-center gap-3 rounded-lg px-4 py-3 text-left text-sm transition ${activeTab === id ? 'bg-blue-800 font-semibold text-white' : 'text-blue-200 hover:bg-blue-900 hover:text-white'}`}><Icon className="h-5 w-5" />{label}</NavLink>)}
       </nav>
       <div className="border-t border-blue-900 p-4"><AdminUserProfile /></div>
     </aside>
@@ -212,9 +208,8 @@ const ArchivistWorkspace = () => {
       <main ref={contentScrollRef} className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-8">
         {activeTab === 'home' && <StaffHomeContent role="ARCHIVIST" />}
         {activeTab === 'students' && <StudentManagement key={panelKey} embedded />}
-        {activeTab === 'temporary-residence' && <TemporaryResidenceManagement key={panelKey} />}
+        {activeTab === 'residence-registration' && <TemporaryResidenceManagement key={panelKey} />}
         {activeTab === 'applications' && <ContractManagement key={panelKey} embedded />}
-        {activeTab === 'residence-registration' && <ResidenceRegistrationManagement key={panelKey} />}
         {activeTab === 'rooms' && <div className="space-y-5"><div role="group" aria-label="Chọn chức năng quản lý phòng" className="grid gap-2 rounded-xl border border-slate-200 bg-white p-2 shadow-sm sm:grid-cols-2"><button type="button" aria-pressed={roomView === 'assignments'} onClick={() => setRoomView('assignments')} className={`rounded-lg px-4 py-3 text-left text-sm font-semibold ${roomView === 'assignments' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Xếp và chuyển phòng</button><button type="button" aria-pressed={roomView === 'requests'} onClick={() => setRoomView('requests')} className={`rounded-lg px-4 py-3 text-left text-sm font-semibold ${roomView === 'requests' ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-50'}`}>Yêu cầu chuyển / trả phòng</button></div>{roomView === 'assignments' ? <RoomAssignments key={`${panelKey}-${roomKey}`} /> : <SelfServiceManagement key={panelKey} embedded housingOnly onHousingDecision={() => setRoomKey((key) => key + 1)} />}</div>}
         {activeTab === 'discipline' && <DisciplineManagement key={panelKey} />}
       </main>

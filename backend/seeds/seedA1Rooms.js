@@ -1,6 +1,6 @@
 const { randomUUID } = require('crypto');
-const { ROOM_TYPES } = require('./src/config/roomTypes');
-const { isA1MilitaryRoom } = require('./src/config/a1Rooms');
+const { ROOM_TYPES } = require('../src/config/roomTypes');
+const { isA1MilitaryRoom } = require('../src/config/a1Rooms');
 
 function buildA1RoomRows() {
     return Array.from({ length: 4 }, (_, floorIndex) => {

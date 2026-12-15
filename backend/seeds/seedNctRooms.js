@@ -1,7 +1,7 @@
 require('dotenv').config();
 const { randomUUID } = require('crypto');
 const { PrismaClient } = require('@prisma/client');
-const { ROOM_TYPES } = require('./src/config/roomTypes');
+const { ROOM_TYPES } = require('../src/config/roomTypes');
 const { buildA1RoomRows, seedA1RoomsInTransaction } = require('./seedA1Rooms');
 
 const prisma = new PrismaClient();

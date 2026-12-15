@@ -1,6 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { randomBytes } = require('crypto');
-const { FACILITIES_MANAGER, BUILDING_MANAGER } = require('./src/config/roles');
+const { FACILITIES_MANAGER, BUILDING_MANAGER } = require('../src/config/roles');
 
 const accounts = [
     {
