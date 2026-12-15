@@ -1,9 +1,9 @@
-import { CalendarDays, ClipboardCheck, ClipboardList, DoorOpen, ShieldAlert, Users, Warehouse } from 'lucide-react';
+import { CalendarDays, ClipboardCheck, DoorOpen, FileCheck2, ShieldAlert, Users, Warehouse } from 'lucide-react';
 
 export const archivistSections = [
   { id: 'students', to: '/archive-management?section=students', label: 'Hồ sơ sinh viên', Icon: Users, description: 'Tiếp nhận, đồng bộ và cập nhật hồ sơ sinh viên nội trú.' },
+  { id: 'residence-registration', to: '/archive-management?section=residence-registration', label: 'Hồ sơ DKTT', Icon: FileCheck2, description: 'Theo dõi đăng ký tạm trú và cập nhật trạng thái hồ sơ sinh viên.' },
   { id: 'applications', to: '/archive-management?section=applications', label: 'Hợp đồng lưu trú', Icon: ClipboardCheck, description: 'Tra cứu, theo dõi và cập nhật hợp đồng lưu trú.' },
-  { id: 'residence-registration', to: '/archive-management?section=residence-registration', label: 'Hồ sơ DKTT', Icon: ClipboardList, description: 'Theo dõi hồ sơ đăng ký tạm trú và cập nhật trạng thái theo đợt.' },
   { id: 'rooms', to: '/archive-management?section=rooms', label: 'Xếp / chuyển / trả phòng', Icon: DoorOpen, description: 'Xếp, chuyển phòng và xử lý yêu cầu chuyển hoặc trả phòng.' },
   { id: 'discipline', to: '/archive-management?section=discipline', label: 'Thông tin & kỷ luật', Icon: ShieldAlert, description: 'Theo dõi biên bản vi phạm và điều kiện đăng ký tiếp hợp đồng nội trú.' },
 ];

@@ -2,7 +2,7 @@ require('dotenv').config();
 
 const bcrypt = require('bcryptjs');
 const { PrismaClient } = require('@prisma/client');
-const { assignMilitaryStudentsToA1 } = require('./src/services/militaryRoomAssignmentService');
+const { assignMilitaryStudentsToA1 } = require('../src/services/militaryRoomAssignmentService');
 
 const prisma = new PrismaClient();
 const password = process.env.MILITARY_DEMO_PASSWORD || 'Test@123456';

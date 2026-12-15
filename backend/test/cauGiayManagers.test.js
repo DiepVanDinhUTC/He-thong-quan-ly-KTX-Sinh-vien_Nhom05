@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcryptjs');
-const { seedCauGiayManagers } = require('../seedCauGiayManagers');
+const { seedCauGiayManagers } = require('../seeds/seedCauGiayManagers');
 
 const legacyAccount = (floor) => ({
     id: `USER-CG${floor}T`, username: `qltn.cg${floor}t`, role: 'BUILDING_MANAGER',

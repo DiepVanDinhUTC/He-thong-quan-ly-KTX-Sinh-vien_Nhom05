@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildA5ClassroomRows, seedA5ClassroomsInTransaction } = require('../seedA5Classrooms');
+const { buildA5ClassroomRows, seedA5ClassroomsInTransaction } = require('../seeds/seedA5Classrooms');
 const prisma = { toaNha: { findUnique: async () => null }, phong: { create: async () => null } };
 require('../src/config/prisma');
 require.cache[require.resolve('../src/config/prisma')].exports = prisma;

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { planAllocation } = require('../scripts/seed250TestResidents');
+const { planAllocation } = require('../seeds/seed250TestResidents');
 const room = (maToaNha, soPhong, soSinhVienToiDa, soSinhVienHienTai = 0) => ({ maToaNha, soPhong, soSinhVienToiDa, soSinhVienHienTai, hopDongs: [], militaryRoomAssignments: [] });
 
 test('balances additions subject to building capacity', () => {

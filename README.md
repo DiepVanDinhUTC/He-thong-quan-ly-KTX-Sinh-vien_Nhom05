@@ -2,6 +2,8 @@
 
 Dự án phát triển Hệ thống Quản lý Ký túc xá tích hợp Fullstack, bao gồm Backend (Node.js), Frontend (React.js) và cơ sở dữ liệu PostgreSQL trên Supabase.
 
+Tài liệu chức năng được tập hợp tại [docs](docs/README.md). Các script tạo dữ liệu nằm trong [backend/seeds](backend/seeds/README.md).
+
 ---
 
 ## 🛠 Công nghệ sử dụng
@@ -129,7 +131,7 @@ npm install ten_thu_vien --legacy-peer-deps
 
 ## Chạy và build project
 
-Backend đã tích hợp Helmet, giới hạn tần suất API và Redis để chia sẻ bộ đếm giữa nhiều tiến trình. Xem [hướng dẫn cấu hình bảo mật và Redis](backend/README-SECURITY.md).
+Backend đã tích hợp Helmet, giới hạn tần suất API và Redis để chia sẻ bộ đếm giữa nhiều tiến trình. Xem [hướng dẫn cấu hình bảo mật và Redis](docs/backend/README-SECURITY.md).
 
 Vai trò nhà cung cấp dịch vụ đã được gỡ khỏi hệ thống. Chạy `npm --prefix backend run db:remove-service-provider` để xóa tài khoản thuộc vai trò này, quyền theo tòa và token đặt lại mật khẩu trong cơ sở dữ liệu hiện có. Lệnh giữ hồ sơ nhân viên và các đăng ký dịch vụ, đồng thời gỡ liên kết tài khoản đã xóa. Sau đó chạy `npm --prefix backend run db:generate` và khởi động lại backend. Nếu tài khoản đang được tham chiếu bởi bản ghi kiểm toán bắt buộc, giao dịch sẽ hoàn tác để giữ dữ liệu lịch sử.
 
@@ -138,6 +140,14 @@ Chạy `npm install --legacy-peer-deps` tại thư mục gốc và `npm --prefix
 - `npm run dev`: chạy cả backend và frontend.
 - `npm run lint`: kiểm tra mã frontend và các file cấu hình/script ở thư mục gốc.
 - `npm run build`: build frontend vào `frontend/dist`.
+
+### Kiểm thử và coverage backend
+
+- `npm test`: chạy toàn bộ backend test.
+- `node --test frontend/test/*.test.cjs`: chạy bộ test frontend riêng.
+- `npm run test:coverage`: chạy backend test kèm coverage dòng, nhánh và hàm; yêu cầu coverage dòng ít nhất **91%** trên toàn bộ `backend/src/**/*.js` và `backend/server.js`. Lệnh cũng báo lỗi nếu tệp nguồn nào chưa xuất hiện trong báo cáo.
+
+Đã kiểm tra lệnh coverage bằng Node.js v24.18.0. Báo cáo LCOV sinh tại `backend/coverage/lcov.info`; test Redis thật cần `REDIS_TEST_URL`. Xem [kết quả và phạm vi kiểm thử](audit/COVERAGE-IMPROVEMENT-2026-12-14.md).
 
 `frontend/dist` và các thư mục cache trong `node_modules` là dữ liệu sinh tự động, có thể xóa và tạo lại. Giữ hai file `package-lock.json` để cố định phiên bản thư viện, cùng các file `.env` cục bộ để chạy ứng dụng.
 

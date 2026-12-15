@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { buildA1RoomRows, seedA1Rooms } = require('../seedA1Rooms');
+const { buildA1RoomRows, seedA1Rooms } = require('../seeds/seedA1Rooms');
 const { selectA1MilitaryRooms } = require('../src/services/militaryRoomAssignmentService');
 
 const militaryNumbers = [

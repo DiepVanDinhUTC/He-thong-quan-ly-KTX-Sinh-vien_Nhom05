@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parsePeriod, planReadings } = require('../scripts/seedUtilityReadings');
+const { parsePeriod, planReadings } = require('../seeds/seedUtilityReadings');
 
 test('tạo chỉ số kiểm thử cho từng phòng, nối tiếp chỉ số trước và giữ nguyên dữ liệu hiện có', () => {
     const periodStart = parsePeriod('2026-10').start;

@@ -16,7 +16,7 @@ Migration khởi tạo trong `backend/prisma/migrations` tạo schema ứng dụ
 
 Backend chạy ở `http://localhost:5000`; kiểm tra kết nối tại `http://localhost:5000/api/health`.
 
-Nếu cần dữ liệu mẫu, chạy `node seed.js` trong thư mục `backend`. Lệnh này xóa dữ liệu nghiệp vụ hiện tại trước khi tạo dữ liệu demo. Tài khoản mẫu có mật khẩu `123456`: sinh viên `231230743`, quản lý `admin.manager`.
+Nếu cần dữ liệu mẫu, chạy `node seeds/seed.js` trong thư mục `backend`. Lệnh này xóa dữ liệu nghiệp vụ hiện tại trước khi tạo dữ liệu demo. Tài khoản mẫu có mật khẩu `123456`: sinh viên `231230743`, quản lý `admin.manager`.
 
 Để tạo dữ liệu kiểm thử mà không xóa dữ liệu đang có, chạy `npm run seed:test-data`. Lệnh này upsert 10 bản ghi có tiền tố `T10` vào các bảng Sinh viên, Nhân viên, Phòng, Đăng ký KTX, Hợp đồng và Hóa đơn; tạo 20 tài khoản riêng để liên kết 10 hồ sơ sinh viên và 10 hồ sơ nhân viên. Tài khoản Ban quản lý: `test10_nv01`, mật khẩu `Test@12345`. Tài khoản sinh viên: `test10_sv01`, mật khẩu `Test@12345`.
 
