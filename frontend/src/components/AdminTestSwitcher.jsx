@@ -1,10 +1,17 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, Loader2, ShieldCheck, X } from 'lucide-react';
+import { ChevronDown, Loader2, Search, ShieldCheck, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../services/authApi';
 import { adminTestAccountChanged, userUpdated } from '../store/authSlice';
 import { homeForRole } from '../utils/accessControl';
+
+const normalizeSearch = (value) => String(value || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[đĐ]/g, 'd')
+  .toLowerCase()
+  .trim();
 
 const AdminTestSwitcher = () => {
   const dispatch = useDispatch();
@@ -18,12 +25,22 @@ const AdminTestSwitcher = () => {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
 
   const visible = Boolean(token && user && (user.role === 'ADMIN' || selectedUsername));
   const activeAccount = useMemo(
     () => accounts.find((account) => account.username === selectedUsername),
     [accounts, selectedUsername]
   );
+  const filteredAccounts = useMemo(() => {
+    const terms = normalizeSearch(search).split(/\s+/).filter(Boolean);
+    return accounts.filter((account) => {
+      const text = normalizeSearch([account.username, account.displayName, account.roleLabel, account.role].join(' '));
+      return terms.every((term) => text.includes(term));
+    });
+  }, [accounts, search]);
+  const visibleSelectedUsername = filteredAccounts.some((account) => account.username === selectedUsername)
+    ? selectedUsername : '';
 
   useEffect(() => {
     if (!open || accountsLoaded) return;
@@ -98,10 +115,24 @@ const AdminTestSwitcher = () => {
           </div>
 
           <div className="space-y-3 p-4">
+            <label className="block text-xs font-semibold text-slate-700">Tìm kiếm tài khoản
+              <div className="relative mt-1.5">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Tên đăng nhập, họ tên, vai trò…"
+                  disabled={busy}
+                  className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-9 pr-3 text-sm font-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50"
+                />
+              </div>
+            </label>
+            {accountsLoaded && <p role="status" className="text-xs text-slate-500">{filteredAccounts.length ? `${filteredAccounts.length}/${accounts.length} tài khoản` : 'Không tìm thấy tài khoản phù hợp. Hãy thử từ khóa khác.'}</p>}
             <label className="block text-xs font-semibold text-slate-700">Tài khoản vai trò cần thử
-              <select disabled={busy || !accountsLoaded} value={selectedUsername || ''} onChange={(event) => { if (event.target.value) switchTo(event.target.value); }} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50">
+              <select disabled={busy || !accountsLoaded || !filteredAccounts.length} value={visibleSelectedUsername} onChange={(event) => { if (event.target.value) switchTo(event.target.value); }} className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-50">
                 <option value="">{accountsLoaded ? 'Chọn tài khoản…' : 'Đang tải tài khoản…'}</option>
-                {accounts.map((account) => <option key={account.username} value={account.username}>{account.roleLabel} · {account.displayName} ({account.username})</option>)}
+                {filteredAccounts.map((account) => <option key={account.username} value={account.username}>{account.roleLabel} · {account.displayName} ({account.username})</option>)}
               </select>
             </label>
 

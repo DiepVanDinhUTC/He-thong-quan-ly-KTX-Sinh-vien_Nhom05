@@ -7,7 +7,7 @@ const fields = [
 ];
 const date = (value) => new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
 
-export default function MilitaryMeterReadings({ period }) {
+export default function MilitaryMeterReadings({ period, refreshKey = 0 }) {
   const [groups, setGroups] = useState([]);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState('');
@@ -15,7 +15,7 @@ export default function MilitaryMeterReadings({ period }) {
     try { setGroups((await utilityApi.militaryPeriods(period)).data || []); }
     catch (error) { setMessage(error.response?.data?.message || 'Không thể tải các đợt GDQP.'); }
   }, [period]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, refreshKey]);
   const submit = async (event, group) => {
     event.preventDefault();
     setBusy(group.assignmentId); setMessage('');
