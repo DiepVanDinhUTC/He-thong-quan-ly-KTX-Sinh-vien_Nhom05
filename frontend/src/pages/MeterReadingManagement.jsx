@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Droplets, Loader2, RefreshCw, Search, Zap } from 'lucide-react';
+import { Droplets, GraduationCap, Loader2, RefreshCw, Search, Users, Zap } from 'lucide-react';
 import FacilitiesLayout from '../components/FacilitiesLayout';
 import ListPagination, { useListPagination } from '../components/ListPagination';
 import { utilityApi } from '../services/utilityApi';
@@ -17,6 +17,8 @@ const currentMonth = () => {
 const draftKey = (maPhong, utilityType) => `${maPhong}:${utilityType}`;
 
 const MeterReadingManagement = () => {
+  const [residentTab, setResidentTab] = useState('students');
+  const [militaryRefreshKey, setMilitaryRefreshKey] = useState(0);
   const [period, setPeriod] = useState(currentMonth);
   const [rooms, setRooms] = useState([]);
   const [drafts, setDrafts] = useState({});
@@ -114,16 +116,25 @@ const MeterReadingManagement = () => {
 
   return <FacilitiesLayout
     title="Ghi nhận chỉ số điện nước"
-    description="Ghi theo phòng và kỳ tháng; mức sử dụng tính từ lần ghi gần nhất."
+    description="Ghi chỉ số điện nước riêng cho sinh viên theo tháng và học viên quân sự theo đợt GDQP."
     actions={<>
       <label htmlFor="meter-period" className="px-2 text-sm font-medium text-slate-600">Kỳ ghi</label>
       <input id="meter-period" type="month" max={currentMonth()} value={period} onChange={(event) => setPeriod(event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2 text-sm" />
-      <button type="button" onClick={loadReadings} aria-label="Tải lại" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><RefreshCw className="h-4 w-4" /></button>
+      <button type="button" onClick={() => residentTab === 'students' ? loadReadings() : setMilitaryRefreshKey((current) => current + 1)} aria-label="Tải lại" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"><RefreshCw className="h-4 w-4" /></button>
     </>}
   >
     <div className="space-y-5">
 
-    <MilitaryMeterReadings period={period} />
+    <nav aria-label="Đối tượng ghi chỉ số điện nước" className="flex gap-2 rounded-xl bg-slate-100 p-1.5">
+      {[{ value: 'students', label: 'Sinh viên', Icon: Users }, { value: 'military', label: 'Học viên quân sự', Icon: GraduationCap }].map(({ value, label, Icon }) => <button key={value} type="button" aria-pressed={residentTab === value} aria-controls={`meter-panel-${value}`} onClick={() => setResidentTab(value)} className={`flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold transition ${residentTab === value ? 'bg-white text-blue-700 shadow-sm ring-1 ring-slate-200' : 'text-slate-500 hover:bg-white/70'}`}><Icon className="h-4 w-4 shrink-0" />{label}</button>)}
+    </nav>
+
+    <section id="meter-panel-military" aria-label="Chỉ số điện nước học viên quân sự" hidden={residentTab !== 'military'}>
+      <MilitaryMeterReadings period={period} refreshKey={militaryRefreshKey} />
+    </section>
+
+    <section id="meter-panel-students" aria-label="Chỉ số điện nước sinh viên" hidden={residentTab !== 'students'}>
+    <div className="space-y-5">
 
     <section className="grid gap-4 sm:grid-cols-3">
       <div className="rounded-2xl border bg-white p-5 shadow-sm"><p className="text-sm text-slate-500">Phòng trong phạm vi</p><p className="mt-1 text-2xl font-bold text-slate-900">{rooms.length}</p></div>
@@ -136,7 +147,7 @@ const MeterReadingManagement = () => {
 
     <section className="overflow-hidden rounded-2xl border bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b p-4 sm:p-5">
-        <div><h2 className="font-bold text-slate-900">Sổ ghi theo phòng</h2><p className="mt-1 text-xs text-slate-500">Chỉ phòng thuộc tòa nhà được phân công mới hiển thị.</p></div>
+        <div><h2 className="font-bold text-slate-900">Sổ ghi theo phòng sinh viên</h2><p className="mt-1 text-xs text-slate-500">Ghi theo kỳ tháng; chỉ phòng thuộc tòa nhà được phân công mới hiển thị.</p></div>
         <div className="flex flex-wrap gap-2"><label className="relative block w-full sm:w-72"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input aria-label="Tìm phòng hoặc tòa nhà" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm phòng hoặc tòa nhà" className="w-full rounded-lg border py-2 pl-9 pr-3 text-sm" /></label><select aria-label="Lọc tình trạng ghi chỉ số" value={readingStatus} onChange={(event) => setReadingStatus(event.target.value)} className="rounded-lg border bg-white px-3 py-2 text-sm"><option value="ALL">Tất cả phòng</option><option value="COMPLETE">Đã ghi đủ</option><option value="INCOMPLETE">Chưa ghi đủ</option></select></div>
       </div>
       {loading ? <div className="flex items-center justify-center gap-2 p-12 text-sm text-slate-500"><Loader2 className="h-4 w-4 animate-spin" />Đang tải chỉ số...</div>
@@ -160,6 +171,8 @@ const MeterReadingManagement = () => {
             })}</div>
           </article>)}</div>}
       {!loading && <ListPagination pagination={pagination} label="phòng" />}
+    </section>
+    </div>
     </section>
     </div>
   </FacilitiesLayout>;
