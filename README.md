@@ -141,6 +141,14 @@ Chạy `npm install --legacy-peer-deps` tại thư mục gốc và `npm --prefix
 - `npm run lint`: kiểm tra mã frontend và các file cấu hình/script ở thư mục gốc.
 - `npm run build`: build frontend vào `frontend/dist`.
 
+### Deploy frontend lên Vercel
+
+Đặt **Root Directory** là thư mục gốc repository (để trống hoặc `.`). File `vercel.json` cấu hình **Build Command** là `npm run build` và **Output Directory** là `frontend/dist`, khớp với thư mục Vite sinh ra. Không đặt Output Directory thành `dist` khi build từ thư mục gốc vì sẽ gặp lỗi `STATIC_BUILD_NO_OUT_DIR`.
+
+Nếu project Vercel đang đặt **Root Directory** là `frontend`, Output Directory tương ứng là `dist`; cấu hình `vercel.json` ở thư mục gốc không áp dụng trong trường hợp đó. Nên dùng cấu hình thư mục gốc ở trên để thống nhất với lệnh build của repository.
+
+Sau khi đưa cấu hình lên nhánh deploy, chạy lại deployment trên Vercel. Xem [tài liệu cấu hình Vercel](https://vercel.com/docs/project-configuration).
+
 ### Kiểm thử và coverage backend
 
 - `npm test`: chạy toàn bộ backend test.
